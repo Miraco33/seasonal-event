@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 192,
-  "publishedAt": "2026-12-08T00:26:06.281Z",
+  "dataVersion": 193,
+  "publishedAt": "2026-12-08T06:24:09.127Z",
   "events": [
     {
       "id": "seasonal-8ff684e6d808",
@@ -126,7 +126,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261029ffxvi/uvjx9y9g2k2p/index.html",
-      "lastVerifiedAt": "2026-12-08T00:25:46.188Z",
+      "lastVerifiedAt": "2026-12-08T06:23:47.852Z",
       "endAt": "2026-12-09T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395456"
     },
@@ -225,7 +225,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-08T00:25:56.189Z",
+      "lastVerifiedAt": "2026-12-08T06:23:58.842Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     }
   ],
@@ -371,7 +371,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-08T00:25:52.484Z",
+      "lastVerifiedAt": "2026-12-08T06:23:55.635Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
