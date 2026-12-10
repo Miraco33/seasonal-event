@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "status": "review_required",
-  "code": "candidate_review_required",
+  "status": "alert",
+  "code": "image_enrichment_incomplete",
   "candidates": [
     {
       "url": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
@@ -21,6 +21,24 @@
       ],
       "knownStartAt": "2026-10-28T16:00:00+08:00",
       "officialEndCondition": "8.0版本维护开始前"
+    },
+    {
+      "url": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
+      "title": "【季节活动】星芒节与承载友情的雪橇",
+      "discoveredFrom": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533",
+      "sourceType": "discovered",
+      "matchedKeywords": [
+        "季节活动",
+        "星芒节",
+        "starlight"
+      ],
+      "reviewStatus": "pending",
+      "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533",
+      "announcementText": "亲爱的冒险者：\n\n\n向星神献上祈祷的节日「星芒节」即将到来。各个主城以及居民区将装饰得晶光闪闪，等待各位冒险者的到来！\n\n\n快去找米&middot;凯特露天剧场的阿姆&middot;加兰基了解详情吧！\n\n\n活动时间：2026年12月17日16:00 ～ 2026年12月31日22:59\n\n\n※季节活动开启后，可能部分地图或副本短期内体验人数较多，会发生前方区域繁忙或是副本需要预约的情况，请您稍后再次尝试。季节活动会持续开放一段时间，请冒险者们有序进行。\n\n\n查看详情>>>\n\n\n\n\n\n\n\n\n\n\n\n如果您遇到了任何问题，欢迎您与我们联系，给您造成不便十分抱歉。\n\n\n・ 盛趣游戏彩虹客服 专区>>>\n\n\n再次感谢各位冒险者对《最终幻想14》的大力支持。\n\n\n\n\n\n\n\n\n《最终幻想14》运营团队",
+      "stableEventId": "seasonal-24233a48c2d8",
+      "reviewGaps": [
+        "image_map_not_verified"
+      ]
     }
   ]
 }

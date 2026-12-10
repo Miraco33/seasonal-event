@@ -1,8 +1,76 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 201,
-  "publishedAt": "2026-12-10T06:21:10.477Z",
+  "dataVersion": 202,
+  "publishedAt": "2026-12-10T12:27:14.458Z",
   "events": [
+    {
+      "id": "seasonal-24233a48c2d8",
+      "title": "星芒节与承载友情的雪橇",
+      "startAt": "2026-12-17T16:00:00+08:00",
+      "questName": "星芒节与承载友情的雪橇",
+      "questLevel": 15,
+      "questNpc": "阿姆·加兰基",
+      "questId": null,
+      "location": null,
+      "achievementId": null,
+      "rewards": [
+        {
+          "name": "星芒雪橇铃铛",
+          "category": "其他",
+          "description": "珍稀\n独占\n星芒雪橇铃铛\n\n其他\n\n获得新坐骑。\n召唤星芒雪橇的铃铛。\n\n商店贩售:无\n\n不可出售不可在市场出售\n获得坐骑\n\n星芒雪橇铃铛",
+          "flags": [
+            "珍稀",
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        },
+        {
+          "name": "星芒雪车",
+          "category": "庭具",
+          "description": "独占\n星芒雪车\n\n庭具\n\n烘托星芒节气氛用的雪橇，装饰成了星芒圣人的雪橇的样子，上面装满了礼物。\n不可出售不可在市场出售",
+          "flags": [
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        },
+        {
+          "name": "星芒节桌面海报2025-2",
+          "category": "桌上",
+          "description": "独占\n星芒节桌面海报2025-2\n\n桌上\n\n描绘了星芒节情景的绘画作品，可以装饰在桌上。\n不可出售不可在市场出售",
+          "flags": [
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        },
+        {
+          "name": "星芒节海报2025-2",
+          "category": "壁挂",
+          "description": "独占\n星芒节海报2025-2\n\n壁挂\n\n描绘了星芒节情景的绘画作品。\n不可出售不可在市场出售",
+          "flags": [
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        },
+        {
+          "name": "星芒节海报2023",
+          "category": "壁挂",
+          "description": "独占\n星芒节海报2023\n\n壁挂\n\n描绘了星芒节情景的绘画作品。\n不可出售不可在市场出售",
+          "flags": [
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        }
+      ],
+      "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
+      "lastVerifiedAt": "2026-12-10T12:27:14.220Z",
+      "endAt": "2026-12-31T23:00:00+08:00",
+      "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
+    },
     {
       "id": "seasonal-aae61e8dfaea",
       "title": "新生庆典与音乐的轨迹",
@@ -98,7 +166,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-10T06:20:55.467Z",
+      "lastVerifiedAt": "2026-12-10T12:26:54.773Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     }
   ],
@@ -244,13 +312,13 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-10T06:20:52.066Z",
+      "lastVerifiedAt": "2026-12-10T12:26:51.772Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
   ],
   "collectionStatus": {
     "status": "alert",
-    "code": "candidate_review_required"
+    "code": "image_enrichment_incomplete"
   }
 }
