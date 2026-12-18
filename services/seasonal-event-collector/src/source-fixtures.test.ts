@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import test, { after, before } from "node:test";
 import { chromium, type Browser } from "playwright";
 import { loadCollectorConfiguration, type CollectorOverrides } from "./configuration.js";
+import { prepareCoordinateImages } from "./coordinate-images.js";
+import { rasterDimensions } from "./image-ocr.js";
 import { collectEvents, parseDetailPage, type SourceOptions } from "./source.js";
 import { taskImageUrls } from "./task-images.js";
 
@@ -140,6 +142,43 @@ after(async () => {
   await browser?.close();
   if (previousExecutablePath === undefined) delete process.env.PLAYWRIGHT_EXECUTABLE_PATH;
   else process.env.PLAYWRIGHT_EXECUTABLE_PATH = previousExecutablePath;
+});
+
+test("locate X: and Y: on one row independently of red decorations and reject ambiguous rows", async () => {
+  const page = await browser.newPage();
+  try {
+    // Fixed pixel glyphs keep this crop test independent of fonts and OCR models.
+    const fixture = async (layout: "single" | "split" | "duplicate" | "missing") => {
+      const url = await page.evaluate(layout => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 400; canvas.height = 300;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#222"; ctx.fillRect(0, 0, 400, 300);
+        ctx.fillStyle = "#f00"; ctx.fillRect(200, 65, 180, 90);
+        ctx.fillStyle = "#fff";
+        const axis = (letter: "X" | "Y", x: number, y: number) => {
+          for (let i = 0; i < 30; i++) {
+            const inset = letter === "Y" && i >= 15 ? 9 : Math.round(Math.min(i, 29 - i) * 0.6);
+            ctx.fillRect(x + inset, y + i, 6, 1);
+            ctx.fillRect(x + 18 - inset, y + i, 6, 1);
+          }
+          ctx.fillRect(x + 28, y + 7, 8, 8);
+          ctx.fillRect(x + 28, y + 22, 8, 8);
+          ctx.fillRect(x + 42, y, 8, 30);
+        };
+        axis("X", 30, 240);
+        if (layout !== "missing") axis("Y", 120, layout === "split" ? 180 : 240);
+        if (layout === "duplicate") { axis("X", 30, 20); axis("Y", 120, 20); }
+        return canvas.toDataURL();
+      }, layout);
+      return prepareCoordinateImages(page, Buffer.from(url.split(",")[1], "base64"));
+    };
+    const crops = await fixture("single");
+    assert.ok(crops);
+    assert.deepEqual(rasterDimensions(crops.line), { width: 312, height: 92 });
+    for (const axis of [crops.x, crops.y]) assert.deepEqual(rasterDimensions(axis), { width: 132, height: 92 });
+    for (const layout of ["split", "duplicate", "missing"] as const) assert.equal(await fixture(layout), undefined, layout);
+  } finally { await page.close(); }
 });
 
 async function parseFixture(url: string, html: string, options: SourceOptions = {}) {

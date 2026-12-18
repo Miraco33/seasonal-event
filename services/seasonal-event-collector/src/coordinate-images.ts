@@ -3,8 +3,6 @@ import { rasterDimensions } from "./image-ocr.js";
 
 const maxPixels = 8_000_000;
 
-// These maps use white coordinate lettering with a red outline. The outline
-// locates the text; recognizing the outline itself merges neighboring glyphs.
 export async function prepareCoordinateImages(page: Page, bytes: Buffer): Promise<{
   line: Buffer; x: Buffer; y: Buffer;
 } | undefined> {
@@ -44,154 +42,122 @@ export async function prepareCoordinateImages(page: Page, bytes: Buffer): Promis
     const original = canvas(width, height);
     const originalContext = context(original);
     originalContext.drawImage(image, 0, 0);
-    const pixels = originalContext.getImageData(0, 0, width, height);
-    const data = pixels.data;
-    const red = new Uint8Array(width * height);
-    const redRows = new Uint32Array(height);
-    const stride = width + 1;
-    const integral = new Uint32Array(stride * (height + 1));
-    for (let y = 0; y < height; y++) {
-      let sum = 0;
-      for (let x = 0; x < width; x++) {
-        const index = y * width + x;
-        const offset = index * 4;
-        const r = data[offset]; const g = data[offset + 1]; const b = data[offset + 2];
-        // Bright saturated outlines exclude the brown ink of the map itself.
-        const ink = r > 180 && r > g * 1.7 && r > b * 1.5 ? 1 : 0;
-        red[index] = ink;
-        redRows[y] += ink;
-        sum += ink;
-        integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + sum;
+    // Label connected white strokes across the entire image. Decorative red
+    // areas and the position of the map within the poster are irrelevant.
+    const data = originalContext.getImageData(0, 0, width, height).data;
+    // Zero is background, -1 is unvisited ink, positive IDs identify a stroke.
+    const labels = new Int32Array(width * height);
+    for (let i = 0; i < labels.length; i++) {
+      const offset = i * 4;
+      if (data[offset] > 200 && data[offset + 1] > 200 && data[offset + 2] > 200) labels[i] = -1;
+    }
+    type Glyph = { id: number; left: number; right: number; top: number; bottom: number; axis?: "X" | "Y" };
+    const glyphs: Glyph[] = [];
+    const queue = new Int32Array(labels.length);
+    for (let i = 0; i < labels.length; i++) {
+      if (labels[i] !== -1) continue;
+      const id = i + 1;
+      let left = width, right = 0, top = height, bottom = 0, count = 0;
+      const visit = (index: number) => {
+        if (labels[index] !== -1) return;
+        labels[index] = id;
+        queue[count++] = index;
+      };
+      visit(i);
+      for (let head = 0; head < count; head++) {
+        const index = queue[head], x = index % width, y = Math.floor(index / width);
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+        if (x > 0) visit(index - 1);
+        if (x + 1 < width) visit(index + 1);
+        if (y > 0) visit(index - width);
+        if (y + 1 < height) visit(index + width);
       }
-    }
-    const distance = Math.max(4, Math.round(width * 0.01));
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const offset = (y * width + x) * 4;
-        const left = Math.max(0, x - distance); const right = Math.min(width, x + distance + 1);
-        const top = Math.max(0, y - distance); const bottom = Math.min(height, y + distance + 1);
-        const nearby = integral[bottom * stride + right] - integral[top * stride + right]
-          - integral[bottom * stride + left] + integral[top * stride + left];
-        const ink = data[offset] > 200 && data[offset + 1] > 200 && data[offset + 2] > 200 && nearby > 0;
-        data[offset] = data[offset + 1] = data[offset + 2] = ink ? 0 : 255;
-        data[offset + 3] = 255;
-      }
-    }
-    originalContext.putImageData(pixels, 0, 0);
-
-    // Ignore the top banner and bottom portrait when locating the coordinate
-    // strip. These fractions describe the map template, not any event value.
-    const band = Math.max(8, Math.round(height * 0.015));
-    const firstRow = Math.floor(height * 0.2);
-    const lastRow = Math.floor(height * 0.65) - band;
-    if (firstRow >= lastRow) return undefined;
-    let score = 0;
-    for (let row = firstRow; row < firstRow + band; row++) score += redRows[row];
-    let bestY = -1; let bestScore = 0;
-    for (let y = firstRow; y < lastRow; y++) {
-      if (score > bestScore) { bestScore = score; bestY = y + Math.floor(band / 2); }
-      score += redRows[y + band] - redRows[y];
-    }
-    if (bestY < 0) return undefined;
-    const radius = Math.max(32, Math.round(height * 0.08));
-    const stripTop = Math.max(0, bestY - radius); const stripBottom = Math.min(height, bestY + radius);
-    let stripLeft = width; let stripRight = 0;
-    for (let y = stripTop; y < stripBottom; y++) {
-      for (let x = 0; x < width; x++) {
-        if (red[y * width + x]) { stripLeft = Math.min(stripLeft, x); stripRight = Math.max(stripRight, x); }
-      }
-    }
-    if (stripLeft >= stripRight) return undefined;
-    stripLeft = Math.max(0, stripLeft - 8); stripRight = Math.min(width, stripRight + 9);
-    const padding = 16;
-    const strip = canvas((stripRight - stripLeft) * 2 + padding * 2, (stripBottom - stripTop) * 2 + padding * 2);
-    const stripContext = context(strip);
-    stripContext.imageSmoothingEnabled = false;
-    stripContext.drawImage(original, stripLeft, stripTop, stripRight - stripLeft, stripBottom - stripTop,
-      padding, padding, strip.width - padding * 2, strip.height - padding * 2);
-    const stripPixels = stripContext.getImageData(0, 0, strip.width, strip.height).data;
-    const blackRows = new Uint32Array(strip.height);
-    for (let y = padding; y < strip.height - padding; y++) {
-      for (let x = padding; x < strip.width - padding; x++) {
-        if (stripPixels[(y * strip.width + x) * 4] < 128) blackRows[y]++;
-      }
-    }
-    let peak = padding;
-    for (let y = padding; y < strip.height - padding; y++) if (blackRows[y] > blackRows[peak]) peak = y;
-    if (!blackRows[peak]) return undefined;
-    const rowThreshold = Math.max(4, blackRows[peak] * 0.08);
-    let textTop = peak; let textBottom = peak;
-    while (textTop > padding && blackRows[textTop - 1] >= rowThreshold) textTop--;
-    while (textBottom < strip.height - padding && blackRows[textBottom + 1] >= rowThreshold) textBottom++;
-    let textLeft = strip.width; let textRight = 0;
-    for (let y = textTop; y <= textBottom; y++) {
-      for (let x = padding; x < strip.width - padding; x++) {
-        if (stripPixels[(y * strip.width + x) * 4] < 128) {
-          textLeft = Math.min(textLeft, x); textRight = Math.max(textRight, x);
+      const w = right - left + 1, h = bottom - top + 1;
+      if (h < 3 || w < 2 || w > h * 1.5 || count < w * h * 0.3) continue;
+      const glyph: Glyph = { id, left, right, top, bottom };
+      // Both letters have two arms narrowing to the middle. X opens up
+      // again below the crossing, while Y ends in a single central stem.
+      if (h >= 10 && w >= h * 0.5 && w <= h * 1.2) {
+        const span = (fraction: number) => {
+          const row = (top + Math.round((h - 1) * fraction)) * width;
+          let first = left, last = right;
+          while (first <= right && labels[row + first] !== id) first++;
+          while (last >= left && labels[row + last] !== id) last--;
+          return (last - first + 1) / w;
+        };
+        if (span(0.12) >= 0.7 && span(0.5) <= 0.6) {
+          const foot = span(0.88);
+          if (foot >= 0.7) glyph.axis = "X";
+          else if (foot <= 0.5) glyph.axis = "Y";
         }
       }
+      glyphs.push(glyph);
+      if (glyphs.length > 4096) return undefined; // Bound pair searches on noisy images.
     }
-    if (textLeft >= textRight) return undefined;
-    const text = canvas(textRight - textLeft + 1 + padding * 2, textBottom - textTop + 1 + padding * 2);
+
+    // Require the two dots of a colon immediately after each letter. This
+    // also rejects digits with a narrow waist (such as 8) as false anchors.
+    const anchors = glyphs.filter(g => {
+      if (!g.axis) return false;
+      const h = g.bottom - g.top + 1;
+      const dots = glyphs.filter(dot => dot.left > g.right && dot.right <= g.right + h * 0.7 &&
+        dot.top >= g.top && dot.bottom <= g.bottom + h * 0.1 &&
+        dot.bottom - dot.top + 1 >= h * 0.18 && dot.bottom - dot.top + 1 < h * 0.45 &&
+        dot.right - dot.left + 1 >= h * 0.18);
+      return dots.some(upper => dots.some(lower => Math.abs(upper.left - lower.left) < h * 0.12 &&
+        lower.top - upper.top > h * 0.3 && lower.top - upper.top < h * 0.7));
+    });
+    // Match labels by baseline and size before cropping. Never combine axes
+    // from different rows or choose arbitrarily between multiple pairs.
+    const ys = anchors.filter(g => g.axis === "Y");
+    let pair: { x: Glyph; y: Glyph } | undefined;
+    for (const x of anchors) {
+      if (x.axis !== "X") continue;
+      const h = x.bottom - x.top + 1;
+      for (const y of ys) {
+        if (y.left - x.left < 2 * h || y.left - x.left > 7 * h ||
+            Math.abs(y.top - x.top) > h * 0.1 || Math.abs(y.bottom - x.bottom) > h * 0.1) continue;
+        if (pair) return undefined;
+        pair = { x, y };
+      }
+    }
+    if (!pair) return undefined;
+    const { x, y } = pair;
+    const h = x.bottom - x.top + 1;
+    // Retain digits on the baseline and small punctuation, excluding the
+    // background bleeding into the spaces between them.
+    const row = glyphs.filter(g => g.left >= x.left && g.right < y.left + h * 5 &&
+      g.right - g.left + 1 >= h * 0.18 && g.bottom - g.top + 1 >= h * 0.18 &&
+      g.top >= x.top - h * 0.1 && g.bottom <= x.bottom + h * 0.1 &&
+      (g.bottom >= x.bottom - h * 0.1 || g.bottom - g.top + 1 < h * 0.45));
+    const digits = row.filter(g => g.bottom - g.top + 1 >= h * 0.5);
+    if (!digits.some(g => g.left > x.right && g.right < y.left) || !digits.some(g => g.left > y.right)) return undefined;
+    const xRight = Math.max(...row.filter(g => g.right < y.left).map(g => g.right));
+    const right = Math.max(...row.map(g => g.right));
+    const top = Math.min(...row.map(g => g.top)), bottom = Math.max(...row.map(g => g.bottom));
+    const keep = new Set(row.map(g => g.id));
+    const text = canvas(right - x.left + 1, bottom - top + 1);
     const textContext = context(text);
-    textContext.drawImage(strip, textLeft, textTop, textRight - textLeft + 1, textBottom - textTop + 1,
-      padding, padding, text.width - padding * 2, text.height - padding * 2);
-    const textPixels = textContext.getImageData(0, 0, text.width, text.height).data;
-    const seen = new Uint8Array(text.width * text.height);
-    const queue = new Int32Array(text.width * text.height);
-    const glyphHeight = text.height - padding * 2;
-    let left = text.width; let right = 0; let top = text.height; let bottom = 0;
-    for (let index = 0; index < seen.length; index++) {
-      if (seen[index] || textPixels[index * 4] > 128) continue;
-      let head = 0; let tail = 1;
-      queue[0] = index; seen[index] = 1;
-      let componentLeft = index % text.width; let componentRight = componentLeft;
-      let componentTop = Math.floor(index / text.width); let componentBottom = componentTop; let area = 0;
-      const enqueue = (neighbor: number) => {
-        if (!seen[neighbor] && textPixels[neighbor * 4] < 128) { seen[neighbor] = 1; queue[tail++] = neighbor; }
-      };
-      while (head < tail) {
-        const current = queue[head++]; const x = current % text.width; const y = Math.floor(current / text.width);
-        componentLeft = Math.min(componentLeft, x); componentRight = Math.max(componentRight, x);
-        componentTop = Math.min(componentTop, y); componentBottom = Math.max(componentBottom, y); area++;
-        if (x > 0) enqueue(current - 1);
-        if (x + 1 < text.width) enqueue(current + 1);
-        if (y > 0) enqueue(current - text.width);
-        if (y + 1 < text.height) enqueue(current + text.width);
-      }
-      const componentWidth = componentRight - componentLeft + 1;
-      const componentHeight = componentBottom - componentTop + 1;
-      // Thin map borders and curved ornaments can span the same row as text.
-      if (componentHeight >= glyphHeight * 0.45 && componentWidth >= glyphHeight * 0.1
-        && componentWidth <= glyphHeight * 2 && area / (componentWidth * componentHeight) >= 0.4) {
-        left = Math.min(left, componentLeft); right = Math.max(right, componentRight);
-        top = Math.min(top, componentTop); bottom = Math.max(bottom, componentBottom);
+    const pixels = textContext.getImageData(0, 0, text.width, text.height);
+    for (let j = 0; j < text.height; j++) {
+      for (let i = 0; i < text.width; i++) {
+        if (!keep.has(labels[(j + top) * width + i + x.left])) continue;
+        const offset = (j * text.width + i) * 4;
+        pixels.data[offset] = pixels.data[offset + 1] = pixels.data[offset + 2] = 0;
       }
     }
-    if (left >= right || top >= bottom) return undefined;
-    const columns = new Uint16Array(right - left + 1);
-    for (let y = top; y <= bottom; y++) {
-      for (let x = left; x <= right; x++) if (textPixels[(y * text.width + x) * 4] < 128) columns[x - left]++;
-    }
-    let gap: { start: number; end: number; width: number } | undefined;
-    for (let x = 0; x < columns.length;) {
-      if (columns[x]) { x++; continue; }
-      const start = x;
-      while (x < columns.length && !columns[x]) x++;
-      const midpoint = (start + x) / 2;
-      if (midpoint > columns.length * 0.25 && midpoint < columns.length * 0.75 && (!gap || x - start > gap.width)) {
-        gap = { start, end: x, width: x - start };
-      }
-    }
-    if (!gap) return undefined;
-    const split = left + Math.floor((gap.start + gap.end) / 2);
+    textContext.putImageData(pixels, 0, 0);
     const crop = (start: number, end: number): string => {
-      const result = canvas(end - start + 1 + padding * 2, bottom - top + 1 + padding * 2);
-      context(result).drawImage(text, start, top, end - start + 1, bottom - top + 1,
-        padding, padding, result.width - padding * 2, result.height - padding * 2);
+      const padding = 16;
+      const result = canvas((end - start) * 2 + padding * 2, text.height * 2 + padding * 2);
+      const ctx = context(result);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(text, start - x.left, 0, end - start, text.height,
+        padding, padding, (end - start) * 2, text.height * 2);
       return result.toDataURL("image/png");
     };
-    return { line: crop(left, right), x: crop(left, split), y: crop(split + 1, right) };
+    return { line: crop(x.left, right + 1), x: crop(x.left, xRight + 1), y: crop(y.left, right + 1) };
   }, { source: "data:" + mime + ";base64," + bytes.toString("base64"), expected: dimensions, limit: maxPixels });
   if (!prepared) return undefined;
   return {

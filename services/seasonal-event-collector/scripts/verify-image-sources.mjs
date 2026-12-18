@@ -17,6 +17,7 @@ const overrides = { locations: {}, rewards: {}, completion: {}, verifiedQuests: 
 const ff16Quest = "于烈焰炽灼的大地";
 const ff16Map = "https://static.web.sdo.com/jijiamobile/pic/ff14/20240807ffxvi/actimages/x79huWW-wiVeAvweXqmAkIc98A.png";
 const cases = [
+  { url: "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html", quest: "星芒节与承载友情的雪橇", id: "image-starlight" },
   { url: "https://actff1.web.sdo.com/project/20260915ffxv/index.html", quest: "黑衣青年", id: "image-ffxv",
     window: { startAt: "2026-09-24T16:00:00+08:00", endAt: "2026-10-13T23:00:00+08:00" } },
   { url: "https://actff1.web.sdo.com/project/20260928ff14fallguys/4kkmxknj3rno/index.html", quest: "抓紧胜利的王冠！", id: "image-fallguys" },
@@ -57,6 +58,11 @@ try {
         assert.deepEqual([event.location?.displayX, event.location?.displayY], item.quest === ff16Quest ? [8.8, 9.8] : [root.location.mapX, root.location.mapY]);
         assert.deepEqual([event.location.x, event.location.y, event.location.z], [root.location.x, root.location.y, root.location.z]);
         if (item.quest === "黑衣青年") assert.equal(event.questId, 68696);
+        if (item.id === "image-starlight") {
+          assert.deepEqual([event.location.displayX, event.location.displayY], [10.2, 9.4]);
+          assert.equal(event.questId, 71001);
+          assert.equal(event.achievementId, 3946);
+        }
         if (item.quest === "抓紧胜利的王冠！") { assert.equal(event.questId, 70337); assert.equal(event.rewards.length, 23); }
         if (item.quest === ff16Quest) {
           assert.deepEqual(images, [ff16Map]);
