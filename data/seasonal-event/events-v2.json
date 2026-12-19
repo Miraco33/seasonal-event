@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 238,
-  "publishedAt": "2026-12-19T12:23:31.228Z",
+  "dataVersion": 239,
+  "publishedAt": "2026-12-19T15:26:21.610Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -10,9 +10,17 @@
       "questName": "星芒节与承载友情的雪橇",
       "questLevel": 15,
       "questNpc": "阿姆·加兰基",
-      "questId": null,
-      "location": null,
-      "achievementId": null,
+      "questId": 71001,
+      "location": {
+        "territoryId": 133,
+        "mapId": 3,
+        "x": -50.038299560546875,
+        "y": 6.5,
+        "z": -89.58480072021484,
+        "displayX": 10.2,
+        "displayY": 9.4
+      },
+      "achievementId": 3946,
       "rewards": [
         {
           "name": "星芒雪橇铃铛",
@@ -67,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-19T12:23:07.234Z",
+      "lastVerifiedAt": "2026-12-19T15:26:00.258Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -166,7 +174,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-19T12:23:17.605Z",
+      "lastVerifiedAt": "2026-12-19T15:26:09.021Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     }
   ],
@@ -312,13 +320,13 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-19T12:23:13.116Z",
+      "lastVerifiedAt": "2026-12-19T15:26:06.212Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
   ],
   "collectionStatus": {
     "status": "alert",
-    "code": "image_enrichment_incomplete"
+    "code": "candidate_review_required"
   }
 }
