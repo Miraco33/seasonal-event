@@ -13,7 +13,7 @@ namespace SeasonalEvent;
 
 public sealed class Plugin : IDalamudPlugin
 {
-    private const string Command = "/seasonalevent";
+    private static readonly string[] Commands = ["/seasonalevent", "/season"];
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromHours(6);
     private static readonly TimeSpan[] RefreshRetryDelays =
     {
@@ -35,6 +35,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IPlayerState playerState;
     private readonly IUnlockState unlockState;
     private readonly ICommandManager commandManager;
+    private readonly CommandInfo openWindowCommand;
     private readonly IPluginLog log;
     private readonly PluginConfiguration config;
     private readonly EventDataService dataService;
@@ -87,15 +88,29 @@ public sealed class Plugin : IDalamudPlugin
         dataService.LoadCache(config.EventsUrl);
         teleport = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Teleport");
 
-        pluginInterface.UiBuilder.Draw += DrawUI;
-        pluginInterface.UiBuilder.OpenConfigUi += OpenConfigUI;
-        clientState.Login += OnLogin;
-        clientState.Logout += OnLogout;
-        framework.Update += OnFrameworkUpdate;
-        commandManager.AddHandler(Command, new CommandInfo(OnCommand) { HelpMessage = "打开季节活动提醒" });
+        openWindowCommand = new CommandInfo(OnCommand) { HelpMessage = "打开季节活动提醒" };
+        try
+        {
+            foreach (var command in Commands)
+            {
+                if (!commandManager.AddHandler(command, openWindowCommand))
+                    log.Warning("无法注册命令 {Command}，该命令可能已被占用。", command);
+            }
 
-        // Login may already have fired when Dalamud hot-loads the plugin.
-        if (clientState.IsLoggedIn) OnLogin();
+            pluginInterface.UiBuilder.Draw += DrawUI;
+            pluginInterface.UiBuilder.OpenConfigUi += OpenConfigUI;
+            clientState.Login += OnLogin;
+            clientState.Logout += OnLogout;
+            framework.Update += OnFrameworkUpdate;
+
+            // Login may already have fired when Dalamud hot-loads the plugin.
+            if (clientState.IsLoggedIn) OnLogin();
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     public string Name => "Seasonal Event";
@@ -611,6 +626,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        if (disposed) return;
         disposed = true;
         Interlocked.Exchange(ref refreshCts, null)?.Cancel();
         pluginInterface.UiBuilder.Draw -= DrawUI;
@@ -618,7 +634,11 @@ public sealed class Plugin : IDalamudPlugin
         clientState.Login -= OnLogin;
         clientState.Logout -= OnLogout;
         framework.Update -= OnFrameworkUpdate;
-        commandManager.RemoveHandler(Command);
+        foreach (var command in Commands)
+        {
+            if (commandManager.Commands.TryGetValue(command, out var current) && ReferenceEquals(current, openWindowCommand))
+                commandManager.RemoveHandler(command);
+        }
         dataService.Dispose();
     }
 }
