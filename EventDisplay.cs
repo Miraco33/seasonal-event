@@ -2,6 +2,8 @@ namespace SeasonalEvent;
 
 public enum BarDisplay { Hidden = 0, Icon = 1, Count = 2, Countdown = 3 }
 
+internal enum TaskState { Information, Outstanding, Completed }
+
 internal static class EventDisplay
 {
     public static string Remaining(DateTimeOffset end, DateTimeOffset now)
@@ -17,16 +19,36 @@ internal static class EventDisplay
         (document.WebEvents ?? []).Where(item => item.StartAt <= now && item.EndAt > now)
             .OrderBy(item => item.EndAt);
 
-    public static bool ShowBar(PluginConfiguration config, bool loggedIn, bool unavailable, int active, int pending) =>
-        loggedIn && config.BarMode != BarDisplay.Hidden &&
-        (!config.HideBarWhenEmpty || unavailable || active > 0 || pending > 0);
+    // Quest.JournalGenre 238–249 are the seasonal journals, including joint
+    // festivals. Visitor quests (252) may only unlock repeatable activities.
+    public static TaskState ClassifyTask(EventDetailsData item, uint festivalId, uint journalGenreId,
+        bool repeatable, bool questCompleted, bool achievementCompleted)
+    {
+        if (item is not SeasonalEventData || festivalId == 0 || journalGenreId is < 238 or > 249 ||
+            repeatable || item.QuestId is not > 0 || item.AchievementId is not > 0 || item.Rewards.Count == 0)
+            return TaskState.Information;
 
-    public static string BarText(BarDisplay mode, int count, DateTimeOffset? nearest, DateTimeOffset now) =>
-        mode switch
-        {
-            BarDisplay.Count => $" {count}",
-            BarDisplay.Countdown when nearest.HasValue => $" {count} · {Remaining(nearest.Value, now)}",
-            BarDisplay.Countdown => " 0",
-            _ => string.Empty,
-        };
+        return questCompleted || achievementCompleted ? TaskState.Completed : TaskState.Outstanding;
+    }
+
+    // Pending entries share the website section. Keep game details reachable
+    // when the user turns off website links.
+    public static (int Game, int Web) SectionCounts(bool showWeb, int activeGame, int activeWeb, int pendingGame, int pendingWeb) =>
+        showWeb ? (activeGame, activeWeb + pendingGame + pendingWeb) : (activeGame + pendingGame, 0);
+
+    public static bool ShowBar(PluginConfiguration config, bool loggedIn, bool unavailable, int taskCount) =>
+        loggedIn && config.BarMode != BarDisplay.Hidden &&
+        (!config.HideBarWhenEmpty || unavailable || taskCount > 0);
+
+    public static string BarText(BarDisplay mode, IReadOnlyList<SeasonalEventData> tasks, DateTimeOffset now)
+    {
+        if (tasks.Count == 0 || mode is BarDisplay.Hidden or BarDisplay.Icon) return "";
+        return mode == BarDisplay.Countdown
+            ? $" {tasks.Count} · {Remaining(tasks[0].EndAt, now)}"
+            : $" {tasks.Count}";
+    }
+
+    public static string BarTooltip(IReadOnlyList<SeasonalEventData> tasks) =>
+        tasks.Count == 0 ? "点击查看当前活动" :
+        $"未完成的季节任务  {tasks.Count}\n" + string.Join("\n", tasks.Select(item => item.Title));
 }

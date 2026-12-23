@@ -11,10 +11,11 @@ public sealed partial class Plugin
     private static readonly Vector4 Muted = new(.69f, .74f, .78f, 1);
     private static readonly Vector4 Soon = new(1, .62f, .41f, 1);
     private static readonly Vector4 Jade = new(.53f, .86f, .78f, 1);
-    private static readonly string[] BarOptions = ["隐藏", "仅图标", "图标和数量", "数量和最近截止倒计时"];
+    private static readonly string[] BarOptions = ["隐藏", "仅日历", "日历和待办数", "待办数和季节任务倒计时"];
 
     private void DrawUI()
     {
+        DrawBarCalendar();
         if (!windowVisible) return;
         var scale = ImGuiHelpers.GlobalScale;
         var unit = ImGui.GetFontSize();
@@ -89,13 +90,59 @@ public sealed partial class Plugin
         }
     }
 
+    private void DrawBarCalendar()
+    {
+        if (activityBar is not { Shown: true, UserHidden: false } || gameGui.GameUiHidden) return;
+        var dtr = gameGui.GetAddonByName("_DTR");
+        if (dtr.Address == 0 || !dtr.IsReady || !dtr.IsVisible) return;
+        var (min, max) = activityBar.ScreenBounds;
+        if (max.X <= min.X || max.Y <= min.Y || min.X < 0 || min.Y < 0) return;
+
+        // ScreenBounds gives the on-screen origin and unscaled node dimensions.
+        var scale = dtr.Scale;
+        var center = ImGui.GetMainViewport().Pos + min + new Vector2(10, (max.Y - min.Y) / 2) * scale;
+        var size = 16 * scale;
+        var glyph = FontAwesomeIcon.CalendarAlt.ToIconString();
+        ImGui.PushFont(UiBuilder.IconFont);
+        try
+        {
+            var origin = Vector2.Round(center - ImGui.CalcTextSize(glyph) * (size / ImGui.GetFontSize() / 2));
+            var canvas = ImGui.GetBackgroundDrawList();
+            canvas.AddText(ImGui.GetFont(), size, origin + Vector2.One, 0xC0000000, glyph);
+            canvas.AddText(ImGui.GetFont(), size, origin, ImGui.GetColorU32(Gold), glyph);
+        }
+        finally { ImGui.PopFont(); }
+    }
+
     private static bool IconButton(FontAwesomeIcon icon, string hint, float side)
     {
+        // Text buttons inherit horizontal padding sized for labels, which pushes
+        // wide icons off-centre. Measure the icon in its own font instead.
+        var clicked = ImGui.Button($"##{icon}", new Vector2(side));
+        var center = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) / 2;
         ImGui.PushFont(UiBuilder.IconFont);
-        var clicked = ImGui.Button(icon.ToIconString(), new Vector2(side));
-        ImGui.PopFont();
+        try
+        {
+            var glyph = icon.ToIconString();
+            var origin = Vector2.Round(center - ImGui.CalcTextSize(glyph) / 2);
+            ImGui.GetWindowDrawList().AddText(origin, ImGui.GetColorU32(ImGuiCol.Text), glyph);
+        }
+        finally { ImGui.PopFont(); }
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(hint);
         return clicked;
+    }
+
+    private static void DrawSection(string title, int count, Vector4 color)
+    {
+        var unit = ImGui.GetFontSize();
+        var start = ImGui.GetCursorScreenPos();
+        var size = new Vector2(ImGui.GetContentRegionAvail().X, unit * 1.7f);
+        var canvas = ImGui.GetWindowDrawList();
+        canvas.AddRectFilled(start, start + size, ImGui.GetColorU32(color with { W = .14f }), unit * .22f);
+        canvas.AddRectFilled(start, start + new Vector2(unit * .16f, size.Y), ImGui.GetColorU32(color), unit * .08f);
+        var origin = start + new Vector2(unit * .55f, (size.Y - unit) / 2);
+        canvas.AddText(Vector2.Round(origin), ImGui.GetColorU32(color), $"{title}   {count}");
+        ImGui.Dummy(size);
     }
 
     private void DrawActivities(DateTimeOffset now)
@@ -109,42 +156,40 @@ public sealed partial class Plugin
         var alert = document.CollectionStatus?.Status == "alert";
         if (alert && (document.CollectionStatus?.Code != "candidate_review_required" || document.PendingEvents is not { Count: > 0 }))
             DrawWarning("部分资料未能核验，活动列表可能不完整。");
-        if (activeEvents.Count > 0)
+        var (gameCount, webCount) = EventDisplay.SectionCounts(config.ShowWebEvents,
+            activeEvents.Count, webEvents.Count, pendingEvents.Count, pendingWebEvents.Count);
+        if (gameCount > 0)
         {
-            ImGui.TextColored(Jade, $"游戏内   {activeEvents.Count}");
-            foreach (var item in activeEvents.ToArray())
-                DrawGameRow(item, item.EndAt, now);
+            DrawSection("游戏内", gameCount, Jade);
+            foreach (var item in activeEvents.ToArray()) DrawGameRow(item, item.EndAt, now);
+            if (!config.ShowWebEvents) DrawPendingGameRows(now);
         }
-        if (webEvents.Count > 0)
+        if (webCount > 0)
         {
-            ImGui.Spacing();
-            ImGui.TextColored(Gold, $"官网活动   {webEvents.Count}");
-            foreach (var item in webEvents)
-                DrawWebRow(item, now);
-        }
-        if (activeEvents.Count + webEvents.Count == 0)
-            TextWrappedUnformatted(alert ? "当前列表暂无可确认的进行中活动，请查看官网。" : "暂无进行中的活动，已完成或忽略的活动不会列出。");
-
-        if (pendingEvents.Count + pendingWebEvents.Count > 0)
-        {
-            ImGui.Spacing();
-            ImGui.TextColored(Muted, "结束日期未公布");
-            ImGui.TextDisabled("开放情况以官网为准");
-            if (pendingEvents.Any(item => !PendingEventPolicy.IsFresh(item, now)))
-                DrawWarning("部分资料待重新核验，已暂停对应提醒。");
-            foreach (var item in pendingEvents.ToArray()) DrawGameRow(item, null, now);
+            if (gameCount > 0) ImGui.Spacing();
+            DrawSection("官网活动", webCount, Gold);
+            foreach (var item in webEvents) DrawWebRow(item, now);
+            DrawPendingGameRows(now);
             foreach (var item in pendingWebEvents) DrawWebRow(item, now);
         }
+        if (gameCount + webCount == 0)
+            TextWrappedUnformatted(alert ? "当前列表暂无可确认的进行中活动。" : "暂无可显示的活动。");
+
         var ignored = ignoredActiveEvents.Count + ignoredPendingEvents.Count;
-        if (ignored > 0 && ImGui.CollapsingHeader($"已忽略   {ignored}"))
+        if (ignored > 0 && ImGui.CollapsingHeader($"已隐藏   {ignored}"))
         {
             foreach (var item in ignoredActiveEvents.Cast<EventDetailsData>().Concat(ignoredPendingEvents).ToArray())
             {
-                if (ImGui.SmallButton($"恢复提醒##{item.Id}")) Restore(item);
+                if (ImGui.SmallButton($"恢复显示##{item.Id}")) Restore(item);
                 ImGui.SameLine();
                 TextWrappedUnformatted(item.Title);
             }
         }
+    }
+
+    private void DrawPendingGameRows(DateTimeOffset now)
+    {
+        foreach (var item in pendingEvents.ToArray()) DrawGameRow(item, null, now);
     }
 
     private void DrawWebRow(WebEventData item, DateTimeOffset now)
@@ -168,8 +213,8 @@ public sealed partial class Plugin
         {
             TextWrappedUnformatted($"结束条件  {pending.EndCondition}");
             ImGui.TextDisabled($"核验于 {FormatChinaTime(pending.LastVerifiedAt)}");
-            if (!PendingEventPolicy.IsFresh(pending, now)) DrawWarning("资料待重新核验，已停止自动提醒。");
-            else if (pending.StartAt > now) ImGui.TextDisabled("尚未到已公布的开始时间。");
+            if (!PendingEventPolicy.IsFresh(pending, now)) DrawWarning("资料待重新核验。");
+            else if (pending.StartAt > now) ImGui.TextDisabled("尚未开始。");
         }
         DrawEventDetails(item);
         ImGui.Unindent(indent);
@@ -233,9 +278,9 @@ public sealed partial class Plugin
         var hideEmpty = config.HideBarWhenEmpty;
         var includeWeb = config.ShowWebEvents;
         var changed = ImGui.Combo("显示方式", ref mode, BarOptions, BarOptions.Length);
-        changed |= ImGui.Checkbox("没有活动时隐藏入口", ref hideEmpty);
-        changed |= ImGui.Checkbox("显示官网活动", ref includeWeb);
-        ImGui.TextDisabled("官网活动只提供公告链接，不会触发每日提醒。");
+        changed |= ImGui.Checkbox("没有未完成的季节任务时隐藏入口", ref hideEmpty);
+        changed |= ImGui.Checkbox("显示官网活动链接", ref includeWeb);
+        TextWrappedUnformatted("信息栏和每日提醒只跟踪可判定完成的季节任务。持续玩法和官网活动仅供查看。");
         if (changed)
         {
             config.BarMode = (BarDisplay)mode;
@@ -293,8 +338,6 @@ public sealed partial class Plugin
             var position = item.Location is { DisplayX: { } x, DisplayY: { } y } ? $"    X {x:0.0}   Y {y:0.0}" : "";
             TextWrappedUnformatted($"接取  {item.QuestNpc ?? "尚未提取"}{position}");
         }
-        if (completionUnknownEventIds.Contains(item.Id))
-            DrawWarning("成就列表尚未加载，暂时无法确认该活动是否已经完成。");
         if (completionIssues.TryGetValue(item.Id, out var issues))
         {
             foreach (var issue in issues) DrawWarning(issue);
@@ -334,11 +377,9 @@ public sealed partial class Plugin
         }
         if (ImGui.Button($"查看官网##source-{item.Id}")) OpenOfficialPage(item.SourceUrl);
         ImGui.SameLine();
-        if (ImGui.Button($"忽略##{item.Id}")) Ignore(item);
+        if (ImGui.Button($"隐藏##{item.Id}")) Ignore(item);
         if (item.Teleport != null && !teleport.HasFunction) ImGui.TextDisabled("启用 Teleporter 后可一键传送");
         if (!isExchange && item.Location == null) ImGui.TextDisabled("任务地图尚未核验，请查看官网。");
-        if (!item.QuestId.HasValue && !item.AchievementId.HasValue)
-            ImGui.TextDisabled("无法自动判断完成状态，可手动忽略提醒。");
         if (item.Rewards.Count > 0)
         {
             ImGui.TextColored(Gold, $"奖励   {item.Rewards.Count}");

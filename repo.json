@@ -2,10 +2,10 @@
   {
     "Author": "Miraco33",
     "Name": "Seasonal Event",
-    "Punchline": "在信息栏查看国服活动倒计时、任务奖励和官网公告",
-    "Description": "国服 Final Fantasy XIV 活动提醒。点击信息栏星标查看剩余时间，展开游戏内活动查看任务、奖励和已核验的地图位置。支持按角色每日提醒、完成判断、忽略和离线缓存。官网活动只提供公告链接。",
+    "Punchline": "在信息栏跟踪未完成的季节任务，点击日历查看全部活动",
+    "Description": "国服 Final Fantasy XIV 活动日历。信息栏计数、倒计时和每日提醒只跟踪当前角色未完成的季节任务。点开可查看持续玩法、任务位置、活动奖励和官网公告。",
     "InternalName": "seasonalevent",
-    "AssemblyVersion": "1.3.0.0",
+    "AssemblyVersion": "1.3.1.0",
     "RepoUrl": "https://github.com/Miraco33/seasonal-event",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -22,9 +22,9 @@
     "CategoryTags": [
       "utility"
     ],
-    "Changelog": "1.3.0 新增可隐藏的信息栏星标和活动倒计时，更新活动窗口。支持莫古莫古大收集兑换奖励和官网活动链接，官网活动不触发每日提醒。",
-    "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.0/seasonalevent.zip",
-    "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.0/seasonalevent.zip",
-    "LastUpdate": 1798024714
+    "Changelog": "1.3.1 信息栏改用日历，只统计可判定完成的季节任务。持续玩法和官网活动仅供查看。居中工具栏图标，为分类标题添加底色，将日期待定条目并入官网活动。",
+    "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.1/seasonalevent.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.1/seasonalevent.zip",
+    "LastUpdate": 1798032179
   }
 ]

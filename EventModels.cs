@@ -152,9 +152,6 @@ public static class PendingEventPolicy
     public static bool IsFresh(PendingEventData item, DateTimeOffset now) =>
         item.LastVerifiedAt is { } verified && verified != default && verified <= now &&
         now - verified <= MaximumVerificationAge;
-
-    public static bool CanAutoRemind(PendingEventData item, DateTimeOffset now) =>
-        item.StartAt != default && item.StartAt <= now && IsFresh(item, now);
 }
 
 public sealed class TeleportTarget

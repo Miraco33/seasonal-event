@@ -47,7 +47,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly List<SeasonalEventData> ignoredActiveEvents = new();
     private readonly List<PendingEventData> pendingEvents = new();
     private readonly List<PendingEventData> ignoredPendingEvents = new();
-    private readonly HashSet<string> completionUnknownEventIds = new(StringComparer.Ordinal);
+    private readonly List<SeasonalEventData> seasonalTasks = new();
     private readonly Dictionary<string, List<string>> completionIssues = new(StringComparer.Ordinal);
     private CancellationTokenSource? refreshCts;
     private IDtrBarEntry? activityBar;
@@ -109,6 +109,7 @@ public sealed partial class Plugin : IDalamudPlugin
             {
                 activityBar = dtrBar.Get("Seasonal Event");
                 activityBar.Shown = false;
+                activityBar.MinimumWidth = 22;
                 activityBar.OnClick = _ =>
                 {
                     windowVisible = !windowVisible || showSettings;
@@ -221,7 +222,6 @@ public sealed partial class Plugin : IDalamudPlugin
             (dataService.Cached != null && now >= nextEvaluationAt))
         {
             refreshComplete = false;
-            waitingForAchievements = false;
             EvaluateActiveEvents(now);
         }
     }
@@ -232,7 +232,7 @@ public sealed partial class Plugin : IDalamudPlugin
         ignoredActiveEvents.Clear();
         pendingEvents.Clear();
         ignoredPendingEvents.Clear();
-        completionUnknownEventIds.Clear();
+        seasonalTasks.Clear();
         completionIssues.Clear();
         webEvents.Clear();
         pendingWebEvents.Clear();
@@ -241,6 +241,7 @@ public sealed partial class Plugin : IDalamudPlugin
     private void EvaluateActiveEvents(DateTimeOffset now)
     {
         ClearActivities();
+        waitingForAchievements = false;
         nextEvaluationAt = now.AddMinutes(1);
         var document = dataService.Cached;
         if (document == null)
@@ -263,15 +264,18 @@ public sealed partial class Plugin : IDalamudPlugin
             ScheduleBoundary(item.StartAt);
             ScheduleBoundary(item.EndAt);
             if (now < item.StartAt || now >= item.EndAt) continue;
-            EvaluateItem(item, canNotify: true);
+            EvaluateItem(item);
         }
         foreach (var item in document.PendingEvents ?? [])
         {
             ScheduleBoundary(item.StartAt);
-            EvaluateItem(item, PendingEventPolicy.CanAutoRemind(item, now));
+            EvaluateItem(item);
         }
 
         activeEvents.Sort((a, b) => a.EndAt.CompareTo(b.EndAt));
+        seasonalTasks.Sort((a, b) => a.EndAt.CompareTo(b.EndAt));
+        // Recheck shortly after turn-in without polling the game on every frame.
+        if (seasonalTasks.Count > 0) ScheduleBoundary(now.AddSeconds(5));
         if (config.ShowWebEvents)
         {
             webEvents.AddRange(EventDisplay.ActiveWebEvents(document, now));
@@ -295,44 +299,30 @@ public sealed partial class Plugin : IDalamudPlugin
             if (at > now && at < nextEvaluationAt) nextEvaluationAt = at;
         }
 
-        void EvaluateItem(EventDetailsData item, bool canNotify)
+        void EvaluateItem(EventDetailsData item)
         {
             var state = character.Events.TryGetValue(item.Id, out var saved) && saved != null
                 ? saved
                 : new EventState();
             var issues = new List<string>();
-            var questCompletionKnown = false;
-            if (item.QuestId.HasValue)
+            var taskState = TaskState.Information;
+            if (item is SeasonalEventData && item.QuestId is { } questId && item.AchievementId is { } achievementId)
             {
-                var quest = dataManager.GetExcelSheet<Quest>().GetRowOrDefault(item.QuestId.Value);
-                if (quest is { } questRow)
-                {
-                    questCompletionKnown = true;
-                    if (unlockState.IsQuestCompleted(questRow)) return;
-                }
+                var quest = dataManager.GetExcelSheet<Quest>().GetRowOrDefault(questId);
+                var achievement = dataManager.GetExcelSheet<Achievement>().GetRowOrDefault(achievementId);
+                if (quest is not { } row)
+                    issues.Add($"当前游戏数据中未找到任务 {questId}，不计入待办。");
+                else if (achievement is not { } achievementRow)
+                    issues.Add($"当前游戏数据中未找到成就 {achievementId}，不计入待办。");
                 else
                 {
-                    issues.Add($"活动数据中的任务 ID {item.QuestId.Value} 无法在当前游戏数据中找到，任务完成状态可能不准确。");
-                }
-            }
-            if (item.AchievementId.HasValue)
-            {
-                var achievement = dataManager.GetExcelSheet<Achievement>()
-                    .GetRowOrDefault(item.AchievementId.Value);
-                if (achievement is not { } achievementRow)
-                {
-                    issues.Add($"活动数据中的成就 ID {item.AchievementId.Value} 无法在当前游戏数据中找到，成就完成状态可能不准确。");
-                }
-                else if (unlockState.IsAchievementListLoaded)
-                {
-                    if (unlockState.IsAchievementComplete(achievementRow)) return;
-                }
-                else if (!questCompletionKnown)
-                {
-                    // The game only sends the full achievement list after the player requests it.
-                    // Keep the activity visible so a missing list cannot suppress the reminder forever.
-                    waitingForAchievements = true;
-                    completionUnknownEventIds.Add(item.Id);
+                    // The terminal quest is sufficient while the achievement list is unavailable.
+                    var loaded = unlockState.IsAchievementListLoaded;
+                    taskState = EventDisplay.ClassifyTask(item, row.Festival.RowId, row.JournalGenre.RowId,
+                        row.IsRepeatable, unlockState.IsQuestCompleted(row),
+                        loaded && unlockState.IsAchievementComplete(achievementRow));
+                    if (taskState == TaskState.Completed) return;
+                    if (!loaded && taskState == TaskState.Outstanding) waitingForAchievements = true;
                 }
             }
 
@@ -346,7 +336,9 @@ public sealed partial class Plugin : IDalamudPlugin
 
             if (item is PendingEventData pending) pendingEvents.Add(pending);
             else activeEvents.Add((SeasonalEventData)item);
-            if (!canNotify || state.LastNotifiedDate == today) return;
+            if (taskState != TaskState.Outstanding || item is not SeasonalEventData task) return;
+            seasonalTasks.Add(task);
+            if (state.LastNotifiedDate == today) return;
             shouldNotify = true;
             stateChanged = true;
             state.LastNotifiedDate = today;
@@ -357,23 +349,16 @@ public sealed partial class Plugin : IDalamudPlugin
     private void UpdateBar(DateTimeOffset now, bool loading = false)
     {
         if (activityBar == null) return;
-        var count = activeEvents.Count + webEvents.Count;
         var unavailable = loading || dataService.Cached == null;
-        activityBar.Shown = EventDisplay.ShowBar(config, wasLoggedIn, unavailable, count,
-            pendingEvents.Count + pendingWebEvents.Count);
+        activityBar.Shown = EventDisplay.ShowBar(config, wasLoggedIn, unavailable, seasonalTasks.Count);
         if (!activityBar.Shown) return;
-        var nearest = activeEvents.Select(item => (DateTimeOffset?)item.EndAt)
-            .Concat(webEvents.Select(item => item.EndAt)).Min();
         var suffix = unavailable ? (config.BarMode == BarDisplay.Icon ? "" : loading ? " …" : " ?")
-            : EventDisplay.BarText(config.BarMode, count, nearest, now);
-        var label = new SeStringBuilder().AddIcon(BitmapFontIcon.GoldStar);
-        if (suffix.Length > 0) label.AddText(suffix);
-        activityBar.Text = label.Build();
-        var summary = unavailable ? loading ? "正在读取活动" : "活动数据不可用"
-            : $"游戏内 {activeEvents.Count}  ·  官网 {webEvents.Count}  ·  日期待定 {pendingEvents.Count + pendingWebEvents.Count}";
-        if (!unavailable && nearest.HasValue)
-            summary += $"\n最近结束  {EventDisplay.Remaining(nearest.Value, now)}";
-        activityBar.Tooltip = summary + "\n点击查看当前活动";
+            : EventDisplay.BarText(config.BarMode, seasonalTasks, now);
+        // Reserve one icon cell in the native text node. DrawUI paints the same
+        // calendar as the window header inside the DTR entry's own hit area.
+        activityBar.Text = new SeStringBuilder().AddText("　  " + suffix).Build();
+        activityBar.Tooltip = unavailable ? loading ? "正在读取活动" : "活动数据不可用"
+            : EventDisplay.BarTooltip(seasonalTasks);
     }
 
     private string? GetCharacterId()

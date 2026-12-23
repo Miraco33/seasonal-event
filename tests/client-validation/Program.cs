@@ -121,24 +121,24 @@ var now = new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero);
 var policyItem = restored.PendingEvents![0];
 policyItem.StartAt = now.AddDays(-1);
 policyItem.LastVerifiedAt = now.AddHours(-1);
-Check(PendingEventPolicy.CanAutoRemind(policyItem, now), "A started, recently verified pending item can remind.");
+Check(PendingEventPolicy.IsFresh(policyItem, now), "Recently verified pending data is fresh.");
 policyItem.LastVerifiedAt = now.AddHours(-24);
-Check(PendingEventPolicy.CanAutoRemind(policyItem, now), "Exactly 24 hours is still within the verification window.");
+Check(PendingEventPolicy.IsFresh(policyItem, now), "Exactly 24 hours is still within the verification window.");
 policyItem.LastVerifiedAt = now.AddHours(-24).AddTicks(-1);
-Check(!PendingEventPolicy.CanAutoRemind(policyItem, now), "Old cache must stop automatic pending reminders.");
+Check(!PendingEventPolicy.IsFresh(policyItem, now), "Old cache must be marked stale.");
 policyItem.LastVerifiedAt = now.AddTicks(1);
-Check(!PendingEventPolicy.CanAutoRemind(policyItem, now), "A future verification timestamp cannot prove freshness.");
+Check(!PendingEventPolicy.IsFresh(policyItem, now), "A future verification timestamp cannot prove freshness.");
 policyItem.LastVerifiedAt = null;
-Check(!PendingEventPolicy.CanAutoRemind(policyItem, now), "Missing verification cannot allow a reminder.");
+Check(!PendingEventPolicy.IsFresh(policyItem, now), "Missing verification cannot establish freshness.");
 policyItem.LastVerifiedAt = now;
 policyItem.StartAt = now.AddTicks(1);
-Check(PendingEventPolicy.IsFresh(policyItem, now) && !PendingEventPolicy.CanAutoRemind(policyItem, now),
-    "A future start remains manually viewable but cannot remind early.");
+Check(PendingEventPolicy.IsFresh(policyItem, now), "Verification age is independent of start time.");
 policyItem.StartAt = now;
-Check(PendingEventPolicy.CanAutoRemind(policyItem, now), "The verified start boundary allows a reminder.");
+Check(EventDisplay.ClassifyTask(policyItem, 258, 249, false, false, false) == TaskState.Information,
+    "Even fresh pending entries remain reference-only.");
 policyItem.LastVerifiedAt = now.AddDays(-10);
 var staleCache = EventDataValidation.DeserializeAndValidate(System.Text.Json.JsonSerializer.Serialize(restored, EventDataValidation.CreateJsonOptions()));
-Check(!PendingEventPolicy.CanAutoRemind(staleCache.PendingEvents![0], now), "Reading cached data must not refresh its verification time.");
+Check(!PendingEventPolicy.IsFresh(staleCache.PendingEvents![0], now), "Reading cached data must not refresh its verification time.");
 JsonObject WithWeb()
 {
     var value = Partial();
@@ -181,26 +181,61 @@ Check(EventDisplay.Remaining(now.AddMinutes(61), now) == "剩余 1 小时 1 分"
 Check(EventDisplay.Remaining(now.AddSeconds(61), now) == "剩余 1 分钟", "Use minutes under an hour.");
 Check(EventDisplay.Remaining(now.AddSeconds(1), now) == "不足 1 分钟", "Do not show zero before end.");
 Check(EventDisplay.Remaining(now, now) == "已结束", "Do not show negative time.");
-Check(EventDisplay.BarText(BarDisplay.Icon, 2, now.AddDays(1), now) == "", "Icon only.");
-Check(EventDisplay.BarText(BarDisplay.Count, 2, now.AddDays(1), now) == " 2", "Count only.");
-Check(EventDisplay.BarText(BarDisplay.Countdown, 2, now.AddDays(1), now) == " 2 · 剩余 1 天", "Count and timer.");
-Check(EventDisplay.BarText(BarDisplay.Countdown, 0, null, now) == " 0", "No invented deadline.");
+SeasonalEventData Festival(string title, int days) => new()
+{
+    Title = title, StartAt = now.AddDays(-1), EndAt = now.AddDays(days), QuestId = 71001, AchievementId = 3946,
+    Rewards = [new EventReward { Name = "星芒雪橇铃铛" }],
+};
+var star = Festival("星芒节", 1);
+var second = Festival("新生庆典", 3);
+Check(EventDisplay.ClassifyTask(star, 258, 249, false, false, false) == TaskState.Outstanding, "Seasonal quest is actionable.");
+Check(EventDisplay.ClassifyTask(second, 175, 247, false, false, true) == TaskState.Completed, "Achievement clears the task.");
+Check(EventDisplay.ClassifyTask(star, 258, 249, false, true, false) == TaskState.Completed, "Quest alone clears the task.");
+Check(EventDisplay.ClassifyTask(star, 258, 249, true, false, false) == TaskState.Information, "Repeatable quests are not tasks.");
+Check(EventDisplay.ClassifyTask(star, 0, 249, false, false, false) == TaskState.Information, "Require festival metadata.");
+Check(EventDisplay.ClassifyTask(star, 257, 252, false, true, true) == TaskState.Information,
+    "A completed visitor unlock must not hide an ongoing activity.");
+Check(EventDisplay.SectionCounts(true, 1, 4, 1, 1) == (1, 6), "Both pending rows count towards the six website entries.");
+Check(EventDisplay.SectionCounts(false, 1, 4, 1, 1) == (2, 0), "Keep pending game details when website links are off.");
+Check(EventDisplay.SectionCounts(true, 0, 0, 1, 1) == (0, 2), "Pending-only list has just one section.");
+Check(EventDisplay.ClassifyTask(Festival("欢迎，妖怪宠物", 25), 39, 252, false, true, true) == TaskState.Information,
+    "Yokai Watch stays visible after completing the visitor achievement.");
+Check(EventDisplay.ClassifyTask(Festival("抓紧胜利的王冠！", 10), 148, 252, false, false, false) == TaskState.Information,
+    "Fall Guys stays reference-only even with a mapped achievement.");
+var collection = Festival("莫古莫古★大收集", 20);
+collection.QuestId = null;
+Check(EventDisplay.ClassifyTask(collection, 258, 249, false, false, false) == TaskState.Information, "No quest mapping.");
+var keyboard = Festival("魔光键影", 15);
+keyboard.AchievementId = null;
+Check(EventDisplay.ClassifyTask(keyboard, 257, 252, false, true, false) == TaskState.Information, "Keyboard activity is informational.");
+Check(EventDisplay.ClassifyTask(keyboard, 257, 249, false, false, false) == TaskState.Information, "Missing achievement.");
+collection.QuestId = 71001;
+collection.Rewards.Clear();
+Check(EventDisplay.ClassifyTask(collection, 258, 249, false, false, false) == TaskState.Information, "Missing rewards.");
+Check(EventDisplay.BarText(BarDisplay.Icon, [star, second], now) == "", "Icon only.");
+Check(EventDisplay.BarText(BarDisplay.Count, [star, second], now) == " 2", "Two seasonal tasks.");
+Check(EventDisplay.BarText(BarDisplay.Countdown, [star, second], now) == " 2 · 剩余 1 天", "Next task expiry.");
+Check(EventDisplay.BarText(BarDisplay.Countdown, [second], now) == " 1 · 剩余 3 天", "Next after turning in the first.");
+Check(EventDisplay.BarText(BarDisplay.Countdown, [], now) == "" && EventDisplay.BarText(BarDisplay.Count, [], now) == "",
+    "No zero count or countdown when all tasks are done.");
+Check(EventDisplay.BarTooltip([]) == "点击查看当前活动", "No task summary when none remain.");
+Check(EventDisplay.BarTooltip([star, second]) == "未完成的季节任务  2\n星芒节\n新生庆典", "Only outstanding seasonal titles on hover.");
 var store = new Dalamud.Plugin.TestConfigStore();
 var config = System.Text.Json.JsonSerializer.Deserialize<PluginConfiguration>("""
     {"Version":1,"EventsUrl":"https://example.org/custom.json","Characters":{"10":{"Events":{"old":{"Ignored":true,"LastNotifiedDate":"2026-10-25"}}}}}
     """)!;
 Check(!config.Initialize(store) && config.BarMode == BarDisplay.Count && !config.HideBarWhenEmpty && config.ShowWebEvents,
     "Old configurations gain the default display preferences.");
-Check(EventDisplay.ShowBar(config, true, false, 0, 0), "The default entry remains accessible.");
-Check(!EventDisplay.ShowBar(config, false, false, 1, 0), "Logged out.");
+Check(EventDisplay.ShowBar(config, true, false, 0), "The default entry remains accessible.");
+Check(!EventDisplay.ShowBar(config, false, false, 1), "Logged out.");
 config.BarMode = BarDisplay.Hidden;
-Check(!EventDisplay.ShowBar(config, true, true, 2, 1), "Explicit hiding applies even while loading.");
+Check(!EventDisplay.ShowBar(config, true, true, 2), "Explicit hiding applies even while loading.");
 config.BarMode = BarDisplay.Countdown;
 config.HideBarWhenEmpty = true;
 config.ShowWebEvents = false;
-Check(!EventDisplay.ShowBar(config, true, false, 0, 0), "Hide confirmed empty list.");
-Check(EventDisplay.ShowBar(config, true, true, 0, 0), "Do not hide outages.");
-Check(EventDisplay.ShowBar(config, true, false, 0, 1), "Allow opening pending entries.");
+Check(!EventDisplay.ShowBar(config, true, false, 0), "Hide confirmed empty list.");
+Check(EventDisplay.ShowBar(config, true, true, 0), "Do not hide outages.");
+Check(EventDisplay.ShowBar(config, true, false, 1), "Show a single outstanding task.");
 config.Save();
 var saved = System.Text.Json.JsonSerializer.Deserialize<PluginConfiguration>(store.Saved!)!;
 Check(saved.BarMode == BarDisplay.Countdown && saved.HideBarWhenEmpty && !saved.ShowWebEvents,
