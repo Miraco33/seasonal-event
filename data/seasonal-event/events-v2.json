@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 254,
-  "publishedAt": "2026-12-23T06:29:58.347Z",
+  "dataVersion": 255,
+  "publishedAt": "2026-12-23T11:24:55.406Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-23T06:29:31.541Z",
+      "lastVerifiedAt": "2026-12-23T11:23:58.353Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -174,8 +174,241 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-23T06:29:42.225Z",
+      "lastVerifiedAt": "2026-12-23T11:24:15.825Z",
       "endAt": "2026-09-10T23:00:00+08:00"
+    },
+    {
+      "id": "seasonal-dc61e898cc79",
+      "title": "莫古莫古★大收集 ～天文的行路 第2阶段～",
+      "startAt": "2026-12-01T16:00:00+08:00",
+      "endAt": "2027-01-12T16:00:00+08:00",
+      "questName": null,
+      "questLevel": null,
+      "questNpc": null,
+      "location": null,
+      "achievementId": null,
+      "rewards": [
+        {
+          "name": "呜噜怪角笛",
+          "category": "特别奖励",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "呜噜怪角笛的交换票据",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "渡渡鸟角笛",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "钻石玲龙魔笛",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "管弦乐琴乐谱：不会失效的约定",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "部队罩衣",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "部队帽",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "卢恩耳坠",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "演技教材·单膝跪地",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "水小滴",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "峻岭陆行鸟装甲",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "狂欢神威魔笛",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "金碟币白金卡",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "柜台咖啡套装",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "侧系带窗帘",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "榻榻米夹层楼板",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "瘟疫使者长衣",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "莽撞长衣",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "匿盗外套",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "瘟疫医生长衣",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "陈旧的特殊地图4",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "陈旧的特殊地图5",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "休闲外套装备箱",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "九宫幻卡：梅·娜格",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "九宫幻卡：卢恩人食肉者",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "九宫幻卡：汉考克",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "天马幼兽",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "月读装甲",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "管弦乐琴乐谱：妖星乱舞σ 第4乐章",
+          "category": "",
+          "description": "",
+          "flags": []
+        },
+        {
+          "name": "魔法棱晶（职业大师）",
+          "category": "",
+          "description": "",
+          "flags": []
+        }
+      ],
+      "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
+      "lastVerifiedAt": "2026-12-23T11:24:34.454Z",
+      "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
+    }
+  ],
+  "webEvents": [
+    {
+      "id": "web-394997",
+      "title": "8.0版本抢先体验典藏包 超5折开售！",
+      "startAt": "2026-11-04T09:00:00.000Z",
+      "endAt": "2027-01-01T00:00:00+08:00",
+      "sourceUrl": "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/394997"
+    },
+    {
+      "id": "web-395032",
+      "title": "特惠专享 畅玩无忧！月卡启航计划活动时间延长公告",
+      "startAt": "2026-07-25T18:00:00+08:00",
+      "endAt": "2027-03-01T14:00:00+08:00",
+      "sourceUrl": "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/395032"
+    },
+    {
+      "id": "web-395589",
+      "title": "冒险准备 《金曦冒险录·银冬将至》限时上架！",
+      "startAt": "2026-11-16T16:00:00+08:00",
+      "endCondition": "8.0版本更新维护开始前",
+      "sourceUrl": "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/395589"
+    },
+    {
+      "id": "web-396284",
+      "title": "最终幻想14道具商城人气联动道具现已上架",
+      "startAt": "2026-12-04T08:35:33.000Z",
+      "endAt": "2027-04-04T15:00:00+08:00",
+      "sourceUrl": "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/396284"
+    },
+    {
+      "id": "web-396749",
+      "title": "《银海之天舟》性能测试软件截图活动现已开启！",
+      "startAt": "2026-12-18T08:54:19.000Z",
+      "endAt": "2027-01-11T23:00:00+08:00",
+      "sourceUrl": "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/396749"
     }
   ],
   "pendingEvents": [
@@ -320,7 +553,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-23T06:29:37.828Z",
+      "lastVerifiedAt": "2026-12-23T11:24:12.833Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
