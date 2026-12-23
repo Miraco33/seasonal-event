@@ -18,7 +18,10 @@ export interface DiscoveryError {
   message: string;
 }
 
+export interface WebAnnouncement { id: number; title: string; publishedAt: string }
+
 export interface DiscoveryResult {
+  webAnnouncements: WebAnnouncement[];
   candidates: DiscoveryCandidate[];
   errors: DiscoveryError[];
 }
@@ -33,16 +36,20 @@ export interface CandidateLink {
 }
 
 const seasonalKeywords = [
-  "季节活动", "降神节", "恋人节", "女儿节", "彩蛋狩猎", "金碟", "红莲节", "新生庆典", "守护天节", "星芒节",
+  "莫古莫古", "季节活动", "降神节", "恋人节", "女儿节", "彩蛋狩猎", "金碟", "红莲节", "新生庆典", "守护天节", "星芒节",
   "heavensturn", "valentione", "littleladies", "hatching", "makeitrain", "goldsaucer", "moonfire", "therising", "allsaints", "starlight",
 ];
 const crossoverKeywords = ["联动", "最终幻想15", "最终幻想xv", "ffxv", "ff15", "糖豆人", "fallguys", "fall guys", "妖怪手表", "youkai-watch", "yokai-watch"];
-const excludedActivityPattern = /莫古.{0,6}(?:大收集|收集)|mogmog|mogtome|商城|充值|促销|抽奖|问卷|网页(?:游戏|活动)|点卡|周边|线下|社区|快闪|咖啡|联名|商品销售|直播|征集|维护公告|停机维护|客户端更新/i;
+const mogTitle = /莫古(?:莫古)?[★☆\s]*大收集/;
+export const mogProject = /\/project\/\d*mog(?:mog|tome)[^/]*\//i;
+const websiteHeadline = /截图活动|征集活动|创作激励|特别活动|月卡.*计划|充值活动|限时上架|商城.*上架|典藏包|限时优惠|限时折扣|抽奖活动|社区活动/;
+const excludedActivityPattern = /商城|充值|促销|抽奖|问卷|网页(?:游戏|活动)|点卡|周边|线下|社区|快闪|咖啡|联名|商品销售|直播|征集|维护公告|停机维护|客户端更新/i;
 const activityOpeningPattern = /再启|再临|再演|复刻|开启|限时|举办|回归|活动|登场|上线|开放|推出/;
 const maxNewsPages = 20;
 const maxNewsPageSize = 100;
 
 export interface NewsDiscoveryResult {
+  webAnnouncements: WebAnnouncement[];
   links: CandidateLink[];
   errors: DiscoveryError[];
 }
@@ -63,6 +70,7 @@ export async function discoverCandidatePages(
     sourceType: "manual",
   }));
   const errors: DiscoveryError[] = [];
+  const webAnnouncements: WebAnnouncement[] = [];
   const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH?.trim();
   const htmlDiscoveryUrls = discoveryUrls.filter(url => !isSdoNewsListApi(url));
 
@@ -70,6 +78,7 @@ export async function discoverCandidatePages(
     try {
       const discovery = await discoverFromSdoNewsApi(discoveryUrl, networkOptions, newsPublishedAfter);
       links.push(...discovery.links);
+      webAnnouncements.push(...discovery.webAnnouncements);
       errors.push(...discovery.errors);
     } catch (error) {
       errors.push({ url: discoveryUrl, message: error instanceof Error ? error.message : String(error) });
@@ -99,6 +108,7 @@ export async function discoverCandidatePages(
   }
 
   return {
+    webAnnouncements,
     candidates: selectCandidateLinks(links, approvedUrls, ignoredUrls, allowedHosts),
     errors,
   };
@@ -122,6 +132,7 @@ export async function discoverFromSdoNewsApi(
   if (cutoff !== undefined && !Number.isFinite(cutoff)) throw new Error("news discovery cutoff must be a valid date");
   const links: CandidateLink[] = [];
   const errors: DiscoveryError[] = [];
+  const webAnnouncements: WebAnnouncement[] = [];
   const seenNewsIds = new Set<number>();
 
   for (let offset = 0; offset < maxNewsPages; offset++) {
@@ -147,6 +158,15 @@ export async function discoverFromSdoNewsApi(
         seenNewsIds.add(entry.Id as number);
       }
       unseenEntries.push(entry);
+    }
+    // Website-only notices never become project links or enter the browser/OCR pipeline.
+    for (const entry of unseenEntries) {
+      if (!isRecord(entry) || typeof entry.Title !== "string" || !Number.isSafeInteger(entry.Id) ||
+          !websiteHeadline.test(entry.Title) ||
+          /维护公告|停机维护|客户端更新/.test(entry.Title)) continue;
+      const published = typeof entry.PublishDate === "string" && parseSdoPublishDate(entry.PublishDate);
+      if (published && (cutoff === undefined || published.getTime() >= cutoff))
+        webAnnouncements.push({ id: entry.Id as number, title: entry.Title.trim(), publishedAt: published.toISOString() });
     }
     let selectedEntries: ReturnType<typeof selectSeasonalNewsEntries>;
     try {
@@ -202,7 +222,7 @@ export async function discoverFromSdoNewsApi(
       errors.push({ url: pageUrl, message: `official news discovery reached the ${maxNewsPages}-page limit; discovery scan is incomplete` });
     }
   }
-  return { links, errors };
+  return { links, errors, webAnnouncements };
 }
 
 async function fetchJsonWithRetry(url: string, options: NetworkOptions): Promise<unknown> {
@@ -311,7 +331,8 @@ export function selectCandidateLinks(
 
     const sourceType = link.sourceType ?? "discovered";
     const haystack = safeDecode(`${link.text} ${url}`).toLowerCase();
-    if (excludedActivityPattern.test(haystack)) continue;
+    if (websiteHeadline.test(link.text) || excludedActivityPattern.test(haystack)) continue;
+    if (mogProject.test(url) !== mogTitle.test(link.text) && sourceType === "discovered") continue;
     const trustedAnnouncement = link.announcementUrl && link.discoveredFrom === link.announcementUrl && isSdoNewsDetailApi(link.announcementUrl);
     const context = trustedAnnouncement && typeof link.announcementText === "string"
       ? `${haystack}\n${link.announcementText.slice(0, 100000).toLowerCase()}` : haystack;
@@ -378,7 +399,8 @@ function safeDecode(value: string): string {
 function isSupportedActivity(value: string): boolean {
   const text = safeDecode(value).toLowerCase().replace(/\s+/g, " ");
   if (excludedActivityPattern.test(text)) return false;
-  if (seasonalKeywords.some(keyword => keyword !== "金碟" && text.includes(keyword.toLowerCase())) ||
+  if (mogTitle.test(text)) return true;
+  if (seasonalKeywords.some(keyword => keyword !== "金碟" && keyword !== "莫古莫古" && text.includes(keyword.toLowerCase())) ||
     /金碟(?:游乐场)?(?:庆典|狂欢|嘉年华)/.test(text)) return true;
   return isSupportedCrossover(text);
 }
@@ -386,6 +408,7 @@ function isSupportedActivity(value: string): boolean {
 function isSupportedCrossover(value: string): boolean {
   const text = safeDecode(value).toLowerCase().replace(/\s+/g, " ");
   if (excludedActivityPattern.test(text)) return false;
+  if (mogTitle.test(text)) return false;
   const hasCrossover = /联动/.test(text);
   const hasOpening = activityOpeningPattern.test(text);
   const hasGameContext = /游戏内/.test(text) ||
@@ -395,6 +418,7 @@ function isSupportedCrossover(value: string): boolean {
 }
 
 function mayDescribeActivity(value: string): boolean {
+  if (websiteHeadline.test(value)) return false;
   if (isSupportedActivity(value)) return true;
   const text = safeDecode(value).toLowerCase();
   if (excludedActivityPattern.test(text)) return false;

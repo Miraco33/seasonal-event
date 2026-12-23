@@ -6,6 +6,7 @@ import { loadCollectorConfiguration } from "../dist/configuration.js";
 import { discoverCandidatePages } from "../dist/discovery.js";
 import { collectAutomaticEvents, legacyEvents } from "../dist/collection.js";
 import { preparePublication, publish } from "../dist/publisher.js";
+import { collectWebEvents } from "../dist/web-events.js";
 import { validateDocument } from "../dist/validate.js";
 import { resolveVerifiedQuest } from "../dist/verified-quests.js";
 
@@ -32,17 +33,30 @@ const expected = new Map([
 const summaries = [];
 try {
   for (let round = 1; round <= rounds; round++) {
+    // Keep repeated scans of the same official API apart.
+    if (round > 1) await new Promise(resolve => setTimeout(resolve, 60_000));
     const start = Date.now();
     const discovery = await discoverCandidatePages(configuration.discoveryUrls, configuration.approvedSourceUrls,
       configuration.pendingCandidateUrls, configuration.ignoredCandidateUrls, configuration.allowedCandidateHosts,
       { attempts: 2, baseDelayMs: 100 }, new Date(asOf.getTime() - 180 * 86400000));
     assert.deepEqual(discovery.errors, [], "official discovery must succeed completely");
-    assert.ok(!discovery.candidates.some(candidate => /mogmog|莫古/.test(candidate.url + candidate.title)));
     for (const url of expected.keys()) assert.ok(discovery.candidates.some(candidate => candidate.url === url), `missing official candidate ${url}`);
     const publication = await preparePublication(globalThis.fetch, output);
     const previous = publication.existingDocument;
     const collection = await collectAutomaticEvents(configuration, discovery.candidates, previous, asOf, { attempts: 2, baseDelayMs: 100 });
     assert.deepEqual(collection.failures, [], "all eligible official event pages must parse");
+    const web = await collectWebEvents(discovery.webAnnouncements, previous?.webEvents ?? [], asOf, {});
+    assert.deepEqual(web.failures, []);
+    assert.ok(web.events.every(item => !("location" in item || "rewards" in item)));
+    const moogle = collection.events.find(event => event.sourceUrl.includes("20261118mogmog"));
+    if (asOf >= new Date("2026-12-01T16:00:00+08:00") && asOf < new Date("2027-01-12T16:00:00+08:00")) {
+      assert.ok(moogle);
+      assert.equal(moogle.endAt, "2027-01-12T16:00:00+08:00");
+      assert.ok(moogle.rewards.some(item => item.name === "呜噜怪角笛"));
+      assert.ok(moogle.rewards.some(item => item.name === "渡渡鸟角笛"));
+      assert.equal(moogle.questNpc, null);
+      assert.equal(moogle.location, null);
+    }
     const guardian = collection.events.find(event => event.sourceUrl.includes("20261005All_Saints_Wake"));
     if (guardian) {
       assert.equal(guardian.questNpc, "南瓜头女人");
@@ -84,14 +98,14 @@ try {
       }
     }
     const document = { schemaVersion: 2, dataVersion: publication.dataVersion, publishedAt: new Date().toISOString(),
-      events: collection.events, ...(collection.pendingEvents.length ? { pendingEvents: collection.pendingEvents } : {}),
+      events: collection.events, webEvents: web.events, ...(collection.pendingEvents.length ? { pendingEvents: collection.pendingEvents } : {}),
       collectionStatus: collection.enrichmentIssues.length > 0
         ? { status: "alert", code: "image_enrichment_incomplete" } : collection.pendingEvents.length
           ? { status: "alert", code: "candidate_review_required" } : { status: "ok", code: "healthy" } };
     validateDocument(document);
     const legacy = legacyEvents(document);
     assert.ok(legacy.length >= 1, "previously complete approved data must remain valid for legacy clients");
-    validateDocument({ ...document, schemaVersion: 1, pendingEvents: undefined, events: legacy, collectionStatus: undefined });
+    validateDocument({ ...document, schemaVersion: 1, webEvents: undefined, pendingEvents: undefined, events: legacy, collectionStatus: undefined });
     const before = existsSync(output) ? await readFile(output, "utf8") : undefined;
     const expectChange = round === 1 || collection.pendingEvents.length > 0;
     assert.equal(await publish(document, true, publication), expectChange, "pending verification freshness is a publication change");
@@ -100,7 +114,7 @@ try {
     assert.equal(changed, expectChange, "only pending freshness or changed activity information creates another version");
     const stored = JSON.parse(await readFile(output, "utf8"));
     assert.equal(stored.dataVersion, collection.pendingEvents.length ? round : 1);
-    const summary = { round, eventCount: stored.events.length,
+    const summary = { round, webCount: web.events.length, eventCount: stored.events.length,
       activeCount: stored.events.filter(event => Date.parse(event.startAt) <= asOf.getTime() && asOf.getTime() < Date.parse(event.endAt)).length,
       upcomingCount: stored.events.filter(event => Date.parse(event.startAt) > asOf.getTime()).length,
       changed, elapsedMs: Date.now() - start, imageRecognitionIssues: collection.enrichmentIssues,

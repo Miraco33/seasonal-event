@@ -8,6 +8,20 @@ export function validateDocument(document: EventsDocument): void {
 
   const ids = new Set<string>();
   for (const event of document.events) validateEvent(event, ids, document.schemaVersion === 2);
+  if (document.webEvents !== undefined) {
+    if (document.schemaVersion !== 2 || !Array.isArray(document.webEvents)) throw new Error("invalid webEvents");
+    for (const item of document.webEvents) {
+      if (!item || typeof item.id !== "string" || !/^web-[1-9]\d{0,14}$/.test(item.id) || ids.has(item.id) ||
+          typeof item.title !== "string" || !item.title.trim() || !isOffsetDateTime(item.startAt) ||
+          item.sourceUrl !== "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/" + item.id.slice(4) ||
+          Object.keys(item).some(key => !["id","title","sourceUrl","startAt","endAt","endCondition"].includes(key)) ||
+          (Object.hasOwn(item, "endAt") ? Object.hasOwn(item, "endCondition") || !isOffsetDateTime(item.endAt!) ||
+            Date.parse(item.endAt!) <= Date.parse(item.startAt) :
+            typeof item.endCondition !== "string" || !item.endCondition.trim() || item.endCondition.length > 120))
+        throw new Error("invalid website event");
+      ids.add(item.id);
+    }
+  }
   if (document.pendingEvents !== undefined) {
     if (document.schemaVersion !== 2 || !Array.isArray(document.pendingEvents)) throw new Error("invalid pendingEvents");
     for (const event of document.pendingEvents) validateEvent(event, ids, true, true);

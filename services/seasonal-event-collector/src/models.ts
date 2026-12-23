@@ -43,11 +43,21 @@ export interface PendingSeasonalEvent extends Omit<SeasonalEvent, "endAt"> {
   endCondition: string;
 }
 
+export interface WebEvent {
+  id: string;
+  title: string;
+  startAt: string;
+  endAt?: string;
+  endCondition?: string;
+  sourceUrl: string;
+}
+
 export interface EventsDocument {
   schemaVersion: 1 | 2;
   dataVersion: number;
   publishedAt: string;
   events: SeasonalEvent[];
+  webEvents?: WebEvent[];
   pendingEvents?: PendingSeasonalEvent[];
   collectionStatus?: {
     status: "ok" | "alert";

@@ -390,3 +390,17 @@ test("source failures reach the explicit callback and still throw without one", 
   assert.ok(errors[0].error instanceof Error);
   await assert.rejects(collectEvents(["not-a-url"], { attempts: 1 }), /invalid URL|Invalid URL|Cannot navigate/);
 });
+
+test("Mog collection reads featured and table rewards without turning vendors into quests", async () => {
+  const url = "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html";
+  const event = await parseFixture(url, `<html><head><title>莫古莫古★大收集 | 官方网站</title></head><body>
+    2026年12月1日16:00～<br>2027年1月12日15:59<p>和NPC“旅行莫古力”对话，交换道具。X:10.0 Y:12.4</p>
+    <div id="item"><p class="featured__item__name">呜噜怪角笛</p>
+    <table><thead><tr><th>可交换道具</th><th>必要交换数</th></tr></thead>
+    <tbody><tr><th><p class="item__list__name">渡渡鸟角笛</p></th><td>50</td></tr></tbody></table></div>
+    </body></html>`, { eventIds: { [url]: "mog-collection" } });
+  assert.equal(event.endAt, "2027-01-12T16:00:00+08:00");
+  assert.deepEqual(event.rewards.map(item => item.name), ["呜噜怪角笛", "渡渡鸟角笛"]);
+  assert.equal(event.questNpc, null);
+  assert.equal(event.location, null);
+});

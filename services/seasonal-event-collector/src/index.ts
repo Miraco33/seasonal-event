@@ -8,6 +8,7 @@ import type { EventsDocument } from "./models.js";
 import { assessNextEventReadiness } from "./operations.js";
 import { assertEventCollectionIsPublishable, preparePublication, publish } from "./publisher.js";
 import { writeCandidateReport, writeDiagnostic, writePreviewDocument, writeRunStatus } from "./run-status.js";
+import { collectWebEvents } from "./web-events.js";
 import { validateDocument } from "./validate.js";
 
 const runId = randomUUID();
@@ -85,6 +86,16 @@ async function main(): Promise<void> {
   const previous = publication.existingDocument as EventsDocument | undefined;
   if (previous !== undefined) validateDocument(previous);
   const collection = await collectAutomaticEvents(configuration, discoveredCandidates, previous, new Date(), networkOptions);
+  const web = await collectWebEvents(discovery.webAnnouncements, previous?.webEvents ?? [], new Date(), networkOptions);
+  if (discovery.errors.length) {
+    // A truncated listing cannot establish that a conditional notice has disappeared.
+    for (const old of previous?.webEvents ?? []) {
+      if (!old.endAt && !discovery.webAnnouncements.some(entry => "web-" + entry.id === old.id))
+        web.events.push(old);
+    }
+    web.events.sort((a, b) => a.id.localeCompare(b.id));
+  }
+  collection.failures.push(...web.failures);
   const events = collection.events;
   reviewCandidates = collection.reviewCandidates;
   latestReviewCandidates = reviewCandidates;
@@ -104,6 +115,7 @@ async function main(): Promise<void> {
     dataVersion: publication.dataVersion,
     publishedAt: new Date().toISOString(),
     events,
+    ...(web.events.length ? { webEvents: web.events } : {}),
     ...(collection.pendingEvents.length > 0 ? { pendingEvents: collection.pendingEvents } : {}),
     collectionStatus: {
       status: status === "ok" ? "ok" : "alert",
@@ -147,6 +159,7 @@ async function main(): Promise<void> {
     discoverOnly: false,
     publishMode: process.env.PUBLISH_MODE || "filesystem",
     eventCount: events.length,
+    webEventCount: web.events.length,
     pendingEventCount: collection.pendingEvents.length,
     changed,
     approvedSourceCount: configuration.approvedSourceUrls.length,

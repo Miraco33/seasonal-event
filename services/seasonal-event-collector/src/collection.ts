@@ -192,7 +192,7 @@ export async function collectAutomaticEvents(
 
 export function legacyEvents(document: EventsDocument): SeasonalEvent[] {
   return document.events.filter(event => {
-    try { validateDocument({ ...document, schemaVersion: 1, pendingEvents: undefined, events: [event], collectionStatus: undefined }); return true; }
+    try { validateDocument({ ...document, schemaVersion: 1, webEvents: undefined, pendingEvents: undefined, events: [event], collectionStatus: undefined }); return true; }
     catch { return false; }
   }).map(({ announcementUrl: _announcementUrl, ...event }) => event);
 }
@@ -201,7 +201,7 @@ function sourceKey(value: string): string {
   return candidateUrlKey(value);
 }
 
-async function readAnnouncement(url: string, fetchImpl: typeof globalThis.fetch, options: NetworkOptions): Promise<{ title: string; text: string }> {
+export async function readAnnouncement(url: string, fetchImpl: typeof globalThis.fetch, options: NetworkOptions): Promise<{ title: string; text: string }> {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || parsed.hostname !== "cqnews.web.sdo.com" ||
       parsed.pathname !== "/api/news/newsDetail" || parsed.searchParams.get("gameCode") !== "ff" ||

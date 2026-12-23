@@ -66,14 +66,14 @@ function fixtureFetcher(
   };
 }
 
-test("selects real seasonal and in-game crossover announcements without admitting Mog collection", () => {
+test("selects real seasonal and in-game crossover announcements including Mog collection", () => {
   const entries = selectSeasonalNewsEntries(realAnnouncements, new Date("2026-04-05T00:00:00Z"));
-  assert.deepEqual(entries.map(entry => entry.id), [393210, 393660, 391316]);
+  assert.deepEqual(entries.map(entry => entry.id), [393210, 393660, 391316, 392697]);
   assert.equal(entries[2].publishedAt, "2026-07-28T09:43:10.000Z");
   const candidates = selectCandidateLinks(entries.map(entry => ({
     href: entry.outLink, text: entry.title, discoveredFrom: newsListUrl,
   })), [], [], [activityHost]);
-  assert.equal(candidates.length, 3);
+  assert.equal(candidates.length, 4);
   assert.ok(candidates.every(candidate => candidate.reviewStatus === "pending"));
 });
 
@@ -94,7 +94,7 @@ test("continues respecting an explicit discovery cutoff for genuinely old announ
 
 test("excludes commercial, community and offline crossovers before extracting their detail pages", () => {
   const excludedTitles = [
-    "【季节活动】莫古莫古★大收集限时开启！", "FF14商城联动道具限时开启", "FF14联动充值活动开启",
+    "莫古莫古★大收集商城促销", "FF14商城联动道具限时开启", "FF14联动充值活动开启",
     "FF14联动周边活动开启", "FF14线下联动活动开启", "FF14社区联动活动开启", "FF14联动咖啡快闪活动开启",
     "FF14游戏内联动直播活动开启", "普通运营活动", "最终幻想14 x 最终幻想15制作人访谈", "糖豆人维护公告",
     "游戏内联动官网抽奖开启", "游戏内联动问卷活动开启", "游戏内联动网页游戏开启", "金碟游乐场玩法指南",
@@ -293,7 +293,7 @@ test("ends an established old ordinary window without treating the older archive
   const result = await discoverFromSdoNewsApi(newsListUrl.replace("pageSize=20", "pageSize=1"), {}, new Date("2026-04-05T00:00:00Z"), fixtureFetcher({
     0: [ordinaryNews(10, "2026/03/01 10:00:00")], 1: new Error("must not request older archive"),
   }, {}, requested));
-  assert.deepEqual(result, { links: [], errors: [] });
+  assert.deepEqual(result, { links: [], errors: [], webAnnouncements: [] });
   assert.equal(requested.length, 1);
 });
 

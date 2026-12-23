@@ -1,8 +1,10 @@
-using System.Numerics;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Command;
+using Dalamud.Game.Gui.Dtr;
+using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using Dalamud.Plugin.Services;
@@ -11,7 +13,7 @@ using Lumina.Excel.Sheets;
 
 namespace SeasonalEvent;
 
-public sealed class Plugin : IDalamudPlugin
+public sealed partial class Plugin : IDalamudPlugin
 {
     private static readonly string[] Commands = ["/seasonalevent", "/season"];
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromHours(6);
@@ -48,7 +50,12 @@ public sealed class Plugin : IDalamudPlugin
     private readonly HashSet<string> completionUnknownEventIds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> completionIssues = new(StringComparer.Ordinal);
     private CancellationTokenSource? refreshCts;
+    private IDtrBarEntry? activityBar;
+    private readonly List<WebEventData> webEvents = new();
+    private readonly List<WebEventData> pendingWebEvents = new();
     private bool windowVisible;
+    private bool showSettings;
+    private string? expandedId;
     private volatile bool refreshComplete;
     private volatile bool refreshInProgress;
     private volatile bool disposed;
@@ -69,6 +76,7 @@ public sealed class Plugin : IDalamudPlugin
         IPlayerState playerState,
         IUnlockState unlockState,
         ICommandManager commandManager,
+        IDtrBar dtrBar,
         IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
@@ -88,7 +96,7 @@ public sealed class Plugin : IDalamudPlugin
         dataService.LoadCache(config.EventsUrl);
         teleport = pluginInterface.GetIpcSubscriber<uint, byte, bool>("Teleport");
 
-        openWindowCommand = new CommandInfo(OnCommand) { HelpMessage = "打开季节活动提醒" };
+        openWindowCommand = new CommandInfo(OnCommand) { HelpMessage = "查看当前活动" };
         try
         {
             foreach (var command in Commands)
@@ -97,6 +105,20 @@ public sealed class Plugin : IDalamudPlugin
                     log.Warning("无法注册命令 {Command}，该命令可能已被占用。", command);
             }
 
+            try
+            {
+                activityBar = dtrBar.Get("Seasonal Event");
+                activityBar.Shown = false;
+                activityBar.OnClick = _ =>
+                {
+                    windowVisible = !windowVisible || showSettings;
+                    showSettings = false;
+                };
+            }
+            catch (ArgumentException ex)
+            {
+                log.Warning(ex, "Seasonal Event 信息栏名称已被占用，仍可使用 /season。");
+            }
             pluginInterface.UiBuilder.Draw += DrawUI;
             pluginInterface.UiBuilder.OpenConfigUi += OpenConfigUI;
             clientState.Login += OnLogin;
@@ -119,18 +141,17 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (wasLoggedIn) return;
         wasLoggedIn = true;
+        UpdateBar(DateTimeOffset.UtcNow, loading: true);
         StartRefresh();
     }
 
     private void OnLogout(int type, int code)
     {
         wasLoggedIn = false;
-        activeEvents.Clear();
-        ignoredActiveEvents.Clear();
-        pendingEvents.Clear();
-        ignoredPendingEvents.Clear();
-        completionUnknownEventIds.Clear();
-        completionIssues.Clear();
+        if (activityBar != null) activityBar.Shown = false;
+        expandedId = null;
+        showSettings = false;
+        ClearActivities();
         windowVisible = false;
         refreshComplete = false;
         waitingForAchievements = false;
@@ -141,7 +162,11 @@ public sealed class Plugin : IDalamudPlugin
         refreshInProgress = false;
     }
 
-    private void OnCommand(string command, string args) => windowVisible = true;
+    private void OnCommand(string command, string args)
+    {
+        showSettings = false;
+        windowVisible = true;
+    }
 
     private void StartRefresh()
     {
@@ -201,7 +226,7 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    private void EvaluateActiveEvents(DateTimeOffset now)
+    private void ClearActivities()
     {
         activeEvents.Clear();
         ignoredActiveEvents.Clear();
@@ -209,10 +234,18 @@ public sealed class Plugin : IDalamudPlugin
         ignoredPendingEvents.Clear();
         completionUnknownEventIds.Clear();
         completionIssues.Clear();
+        webEvents.Clear();
+        pendingWebEvents.Clear();
+    }
+
+    private void EvaluateActiveEvents(DateTimeOffset now)
+    {
+        ClearActivities();
         nextEvaluationAt = now.AddMinutes(1);
         var document = dataService.Cached;
         if (document == null)
         {
+            UpdateBar(now);
             // The user must be able to distinguish an unavailable source from no open events.
             windowVisible = true;
             return;
@@ -227,14 +260,40 @@ public sealed class Plugin : IDalamudPlugin
 
         foreach (var item in document.Events)
         {
-            if (now < item.StartAt.ToUniversalTime() || now >= item.EndAt.ToUniversalTime()) continue;
+            ScheduleBoundary(item.StartAt);
+            ScheduleBoundary(item.EndAt);
+            if (now < item.StartAt || now >= item.EndAt) continue;
             EvaluateItem(item, canNotify: true);
         }
         foreach (var item in document.PendingEvents ?? [])
+        {
+            ScheduleBoundary(item.StartAt);
             EvaluateItem(item, PendingEventPolicy.CanAutoRemind(item, now));
+        }
 
-        if (shouldNotify) windowVisible = true;
+        activeEvents.Sort((a, b) => a.EndAt.CompareTo(b.EndAt));
+        if (config.ShowWebEvents)
+        {
+            webEvents.AddRange(EventDisplay.ActiveWebEvents(document, now));
+            foreach (var item in document.WebEvents ?? [])
+            {
+                ScheduleBoundary(item.StartAt);
+                if (item.EndAt.HasValue) ScheduleBoundary(item.EndAt.Value);
+                else if (item.StartAt <= now) pendingWebEvents.Add(item);
+            }
+        }
+        UpdateBar(now);
+        if (shouldNotify)
+        {
+            if (!windowVisible) showSettings = false;
+            windowVisible = true;
+        }
         if (stateChanged) config.Save();
+
+        void ScheduleBoundary(DateTimeOffset at)
+        {
+            if (at > now && at < nextEvaluationAt) nextEvaluationAt = at;
+        }
 
         void EvaluateItem(EventDetailsData item, bool canNotify)
         {
@@ -276,8 +335,7 @@ public sealed class Plugin : IDalamudPlugin
                     completionUnknownEventIds.Add(item.Id);
                 }
             }
-            if (!item.QuestId.HasValue && !item.AchievementId.HasValue)
-                issues.Add("活动数据没有提供任务或成就完成映射；完成活动后可以手动忽略提醒。");
+
             if (state.Ignored)
             {
                 if (item is PendingEventData ignoredPending) ignoredPendingEvents.Add(ignoredPending);
@@ -296,208 +354,32 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    private void UpdateBar(DateTimeOffset now, bool loading = false)
+    {
+        if (activityBar == null) return;
+        var count = activeEvents.Count + webEvents.Count;
+        var unavailable = loading || dataService.Cached == null;
+        activityBar.Shown = EventDisplay.ShowBar(config, wasLoggedIn, unavailable, count,
+            pendingEvents.Count + pendingWebEvents.Count);
+        if (!activityBar.Shown) return;
+        var nearest = activeEvents.Select(item => (DateTimeOffset?)item.EndAt)
+            .Concat(webEvents.Select(item => item.EndAt)).Min();
+        var suffix = unavailable ? (config.BarMode == BarDisplay.Icon ? "" : loading ? " …" : " ?")
+            : EventDisplay.BarText(config.BarMode, count, nearest, now);
+        var label = new SeStringBuilder().AddIcon(BitmapFontIcon.GoldStar);
+        if (suffix.Length > 0) label.AddText(suffix);
+        activityBar.Text = label.Build();
+        var summary = unavailable ? loading ? "正在读取活动" : "活动数据不可用"
+            : $"游戏内 {activeEvents.Count}  ·  官网 {webEvents.Count}  ·  日期待定 {pendingEvents.Count + pendingWebEvents.Count}";
+        if (!unavailable && nearest.HasValue)
+            summary += $"\n最近结束  {EventDisplay.Remaining(nearest.Value, now)}";
+        activityBar.Tooltip = summary + "\n点击查看当前活动";
+    }
+
     private string? GetCharacterId()
     {
         if (!playerState.IsLoaded || playerState.ContentId == 0) return null;
         return playerState.ContentId.ToString(CultureInfo.InvariantCulture);
-    }
-
-    private void DrawUI()
-    {
-        if (!windowVisible) return;
-        ImGui.SetNextWindowSize(new Vector2(620, 420), ImGuiCond.FirstUseEver);
-        if (!ImGui.Begin("Seasonal Event", ref windowVisible))
-        {
-            ImGui.End();
-            return;
-        }
-
-        if (ImGui.Button("立即刷新") && !refreshInProgress) StartRefresh();
-        if (refreshInProgress)
-        {
-            ImGui.SameLine();
-            ImGui.TextUnformatted("正在刷新活动数据……");
-        }
-        else if (dataService.LastSuccessAt.HasValue)
-        {
-            ImGui.SameLine();
-            ImGui.TextUnformatted($"最近刷新：{FormatChinaTime(dataService.LastSuccessAt)}");
-        }
-
-        var collectionAlert = dataService.Cached?.CollectionStatus?.Status == "alert";
-        if (collectionAlert)
-            DrawWarning(dataService.Cached?.CollectionStatus?.Code == "candidate_review_required" &&
-                        dataService.Cached.PendingEvents is { Count: > 0 }
-                ? "部分活动的结束日期尚未公布，已在下方单独列出；实际开放情况请查看官网。"
-                : "活动数据采集存在告警，请查看官网；当前列表可能不完整。");
-        if (dataService.Cached == null)
-            TextWrappedUnformatted(dataService.LastError ?? "正在获取活动数据……");
-        else if (activeEvents.Count == 0)
-            TextWrappedUnformatted(collectionAlert
-                ? "当前已收录列表中没有正在进行且尚未忽略或完成的活动，请查看官网确认。"
-                : "当前没有正在进行且尚未忽略或完成的季节活动。");
-        else
-        {
-            foreach (var item in activeEvents.ToArray())
-            {
-                ImGui.Separator();
-                ImGui.TextUnformatted(item.Title);
-                var startAt = TimeZoneInfo.ConvertTime(item.StartAt, ChinaTimeZone);
-                var endAt = TimeZoneInfo.ConvertTime(item.EndAt, ChinaTimeZone);
-                ImGui.TextUnformatted($"时间：{startAt:yyyy-MM-dd HH:mm} - {endAt:yyyy-MM-dd HH:mm} (UTC+8)");
-                DrawEventDetails(item);
-            }
-        }
-
-        if (pendingEvents.Count > 0 || ignoredPendingEvents.Count > 0)
-        {
-            ImGui.Separator();
-            ImGui.TextUnformatted("结束日期未公布");
-            TextWrappedUnformatted("以下为已发现且有官方依据的资料，不代表已确认正在开放；实际开放及截止时间请以官网为准。");
-            var now = DateTimeOffset.UtcNow;
-            foreach (var item in pendingEvents.ToArray())
-            {
-                ImGui.Separator();
-                ImGui.TextUnformatted(item.Title);
-                var startAt = TimeZoneInfo.ConvertTime(item.StartAt, ChinaTimeZone);
-                ImGui.TextUnformatted($"已公布开始时间：{startAt:yyyy-MM-dd HH:mm} (UTC+8)");
-                TextWrappedUnformatted($"官方结束条件：{item.EndCondition}（具体日期未公布）");
-                ImGui.TextUnformatted($"资料核验：{FormatChinaTime(item.LastVerifiedAt)}");
-                if (!PendingEventPolicy.IsFresh(item, now))
-                    DrawWarning("资料待重新核验，已停止自动提醒；实际开放情况请查看官网。");
-                else if (item.StartAt > now)
-                    ImGui.TextDisabled("尚未到已公布的开始时间，不自动提醒。");
-                DrawEventDetails(item);
-            }
-            if (ignoredPendingEvents.Count > 0 &&
-                ImGui.CollapsingHeader($"已忽略的待确认活动（{ignoredPendingEvents.Count}）"))
-            {
-                foreach (var item in ignoredPendingEvents.ToArray())
-                {
-                    ImGui.TextUnformatted(item.Title);
-                    ImGui.SameLine();
-                    if (ImGui.Button($"恢复提醒##restore-pending-{item.Id}")) Restore(item);
-                }
-            }
-        }
-
-        if (ignoredActiveEvents.Count > 0 &&
-            ImGui.CollapsingHeader($"已忽略的当前活动（{ignoredActiveEvents.Count}）"))
-        {
-            foreach (var item in ignoredActiveEvents.ToArray())
-            {
-                ImGui.TextUnformatted(item.Title);
-                ImGui.SameLine();
-                if (ImGui.Button($"恢复提醒##restore-{item.Id}")) Restore(item);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(statusMessage)) DrawWarning(statusMessage);
-        if (dataService.Cached != null && !string.IsNullOrWhiteSpace(dataService.LastError))
-            DrawWarning(dataService.LastError);
-        if (ImGui.CollapsingHeader("数据源设置"))
-        {
-            ImGui.InputText("活动 JSON 地址", ref eventsUrlInput, 1024);
-            if (ImGui.Button("保存并刷新"))
-            {
-                if (!EventDataService.TryNormalizeSourceUrl(eventsUrlInput, out var normalizedUrl))
-                {
-                    statusMessage = "活动 JSON 地址必须是有效的 HTTPS 地址。";
-                }
-                else
-                {
-                    config.EventsUrl = normalizedUrl;
-                    eventsUrlInput = normalizedUrl;
-                    config.Save();
-                    if (clientState.IsLoggedIn) StartRefresh();
-                }
-            }
-            if (refreshInProgress)
-                ImGui.TextUnformatted("正在刷新活动数据……");
-        }
-        if (ImGui.CollapsingHeader("诊断信息"))
-        {
-            var diagnosticText = BuildDiagnosticText();
-            if (ImGui.Button("复制诊断信息")) ImGui.SetClipboardText(diagnosticText);
-            TextWrappedUnformatted(diagnosticText);
-        }
-        ImGui.End();
-    }
-
-    private void DrawEventDetails(EventDetailsData item)
-    {
-        ImGui.TextUnformatted($"任务：{item.QuestName ?? "官网信息尚未提取"}");
-        ImGui.TextUnformatted($"接取：{item.QuestNpc ?? "官网信息尚未提取"}");
-        ImGui.TextUnformatted($"等级：{item.QuestLevel?.ToString(CultureInfo.InvariantCulture) ?? "官网信息尚未提取"}");
-        if (completionUnknownEventIds.Contains(item.Id))
-            DrawWarning("成就列表尚未加载，暂时无法确认该活动是否已经完成。");
-        if (completionIssues.TryGetValue(item.Id, out var issues))
-        {
-            foreach (var issue in issues) DrawWarning(issue);
-        }
-        ImGui.BeginDisabled(item.Location == null);
-        if (ImGui.Button($"打开任务地图##{item.Id}") && item.Location is { } location)
-        {
-            if (gameGui.OpenMapWithMapLink(location.TerritoryId, location.MapId, new Vector3(location.X, location.Y, location.Z)))
-                statusMessage = null;
-            else
-                statusMessage = "无法打开任务地图，请稍后重试。";
-        }
-        ImGui.EndDisabled();
-        if (item.Teleport != null && teleport.HasFunction)
-        {
-            ImGui.SameLine();
-            if (ImGui.Button($"传送到附近##{item.Id}"))
-            {
-                try
-                {
-                    if (!teleport.InvokeFunc(item.Teleport.AetheryteId, item.Teleport.SubIndex))
-                        statusMessage = "传送失败：目标可能未解锁或当前无法传送。";
-                    else
-                        statusMessage = null;
-                }
-                catch (Exception ex)
-                {
-                    statusMessage = "传送插件不可用。";
-                    log.Warning(ex, "Teleporter IPC invocation failed");
-                }
-            }
-        }
-        else if (item.Teleport != null)
-        {
-            ImGui.SameLine();
-            ImGui.TextDisabled("启用 Teleporter 后可一键传送");
-        }
-        ImGui.SameLine();
-        if (ImGui.Button($"查看官网##source-{item.Id}")) OpenOfficialPage(item.SourceUrl);
-        ImGui.SameLine();
-        if (ImGui.Button($"忽略##{item.Id}")) Ignore(item);
-        if (item.Location == null) ImGui.TextDisabled("任务地图尚未核验，请查看官网。");
-        if (item.Rewards.Count > 0)
-        {
-            ImGui.Text("奖励：");
-            foreach (var reward in item.Rewards)
-            {
-                ImGui.Bullet();
-                ImGui.SameLine();
-                ImGui.TextUnformatted(reward.Name);
-                if (ImGui.IsItemHovered() &&
-                    (!string.IsNullOrWhiteSpace(reward.Description) ||
-                     !string.IsNullOrWhiteSpace(reward.Category) ||
-                     reward.Flags.Count > 0))
-                {
-                    ImGui.BeginTooltip();
-                    if (!string.IsNullOrWhiteSpace(reward.Category)) ImGui.TextUnformatted(reward.Category);
-                    if (!string.IsNullOrWhiteSpace(reward.Description)) TextWrappedUnformatted(reward.Description);
-                    if (reward.Flags.Count > 0) ImGui.TextUnformatted(string.Join(" | ", reward.Flags));
-                    ImGui.EndTooltip();
-                }
-            }
-        }
-        else
-        {
-            ImGui.TextDisabled("奖励：官网信息尚未提取，请查看官网。");
-        }
     }
 
     private void Ignore(EventDetailsData item)
@@ -525,7 +407,11 @@ public sealed class Plugin : IDalamudPlugin
         EvaluateActiveEvents(DateTimeOffset.UtcNow);
     }
 
-    private void OpenConfigUI() => windowVisible = true;
+    private void OpenConfigUI()
+    {
+        showSettings = true;
+        windowVisible = true;
+    }
 
     private void OpenOfficialPage(string url)
     {
@@ -594,6 +480,7 @@ public sealed class Plugin : IDalamudPlugin
             builder.AppendLine($"采集状态：{collectionStatus.Status}（{collectionStatus.Code}）");
         builder.AppendLine($"数据发布时间：{FormatChinaTime(document?.PublishedAt)}");
         builder.AppendLine($"活动条目：{document?.Events.Count.ToString(CultureInfo.InvariantCulture) ?? "不可用"}");
+        builder.AppendLine($"官网条目：{document?.WebEvents?.Count ?? 0}");
         builder.AppendLine($"结束日期未公布：{(document == null ? "不可用" : (document.PendingEvents?.Count ?? 0).ToString(CultureInfo.InvariantCulture))}");
         builder.Append($"最近错误：{GetSafeFailureMessage()}");
         return builder.ToString();
@@ -629,6 +516,12 @@ public sealed class Plugin : IDalamudPlugin
         if (disposed) return;
         disposed = true;
         Interlocked.Exchange(ref refreshCts, null)?.Cancel();
+        if (activityBar != null)
+        {
+            activityBar.OnClick = null;
+            activityBar.Remove();
+            activityBar = null;
+        }
         pluginInterface.UiBuilder.Draw -= DrawUI;
         pluginInterface.UiBuilder.OpenConfigUi -= OpenConfigUI;
         clientState.Login -= OnLogin;

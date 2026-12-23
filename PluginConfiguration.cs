@@ -11,6 +11,9 @@ public sealed class PluginConfiguration : IPluginConfiguration
     public const string DefaultEventsUrl = "https://miraco33.github.io/seasonal-event/events-v2.json";
 
     public int Version { get; set; } = 1;
+    public BarDisplay BarMode { get; set; } = BarDisplay.Count;
+    public bool HideBarWhenEmpty { get; set; }
+    public bool ShowWebEvents { get; set; } = true;
     public string EventsUrl { get; set; } = DefaultEventsUrl;
     public Dictionary<string, CharacterState> Characters { get; set; } = new(StringComparer.Ordinal);
 
@@ -27,6 +30,11 @@ public sealed class PluginConfiguration : IPluginConfiguration
             string.Equals(EventsUrl, LegacyPagesEventsUrl, StringComparison.OrdinalIgnoreCase))
         {
             EventsUrl = DefaultEventsUrl;
+            changed = true;
+        }
+        if (!Enum.IsDefined(BarMode))
+        {
+            BarMode = BarDisplay.Count;
             changed = true;
         }
         if (Characters == null)

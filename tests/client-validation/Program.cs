@@ -139,4 +139,76 @@ Check(PendingEventPolicy.CanAutoRemind(policyItem, now), "The verified start bou
 policyItem.LastVerifiedAt = now.AddDays(-10);
 var staleCache = EventDataValidation.DeserializeAndValidate(System.Text.Json.JsonSerializer.Serialize(restored, EventDataValidation.CreateJsonOptions()));
 Check(!PendingEventPolicy.CanAutoRemind(staleCache.PendingEvents![0], now), "Reading cached data must not refresh its verification time.");
+JsonObject WithWeb()
+{
+    var value = Partial();
+    value["webEvents"] = new JsonArray(new JsonObject
+    {
+        ["id"] = "web-396749", ["title"] = "截图活动",
+        ["sourceUrl"] = "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/396749",
+        ["startAt"] = "2026-10-25T08:00:00+08:00", ["endAt"] = "2026-10-26T08:00:00+08:00",
+    });
+    return value;
+}
+var webDoc = EventDataValidation.DeserializeAndValidate(WithWeb().ToJsonString());
+Accept(System.Text.Json.JsonSerializer.Serialize(webDoc, EventDataValidation.CreateJsonOptions()));
+Check(!EventDisplay.ActiveWebEvents(webDoc, now.AddTicks(-1)).Any(), "Do not show a future link.");
+Check(EventDisplay.ActiveWebEvents(webDoc, now).Count() == 1, "Show links at the start boundary.");
+Check(!EventDisplay.ActiveWebEvents(webDoc, now.AddDays(1)).Any(), "End is exclusive.");
+var webPending = WithWeb();
+var webItem = webPending["webEvents"]![0]!.AsObject();
+webItem.Remove("endAt");
+webItem["endCondition"] = "8.0版本更新维护前";
+Check(!EventDisplay.ActiveWebEvents(EventDataValidation.DeserializeAndValidate(webPending.ToJsonString()), now).Any(),
+    "Pending announcements must not inflate the active count.");
+var webLegacy = (JsonObject)original.DeepClone();
+webLegacy["webEvents"] = new JsonArray();
+Reject(webLegacy);
+var webNull = Partial(); webNull["webEvents"] = null; Reject(webNull);
+var twice = WithWeb(); twice["webEvents"]!.AsArray().Add(twice["webEvents"]![0]!.DeepClone()); Reject(twice);
+foreach (var (key, value) in new (string, string?)[] {
+    ("sourceUrl", "https://example.org/"), ("sourceUrl", "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/1"),
+    ("title", " "), ("startAt", "2026-10-25T08:00:00"), ("endAt", "2026-10-25T08:00:00+08:00"),
+    ("endAt", null), ("endCondition", "待定"), ("endCondition", null), ("questName", "错误的任务"), ("location", null), ("rewards", null) })
+{
+    var bad = WithWeb();
+    bad["webEvents"]![0]![key] = value;
+    Reject(bad);
+}
+Check(EventDisplay.Remaining(now.AddDays(8).AddMinutes(1), now) == "剩余 9 天", "Round partial days up.");
+Check(EventDisplay.Remaining(now.AddDays(1), now) == "剩余 1 天", "Exactly one day left.");
+Check(EventDisplay.Remaining(now.AddMinutes(61), now) == "剩余 1 小时 1 分", "Use hours under a day.");
+Check(EventDisplay.Remaining(now.AddSeconds(61), now) == "剩余 1 分钟", "Use minutes under an hour.");
+Check(EventDisplay.Remaining(now.AddSeconds(1), now) == "不足 1 分钟", "Do not show zero before end.");
+Check(EventDisplay.Remaining(now, now) == "已结束", "Do not show negative time.");
+Check(EventDisplay.BarText(BarDisplay.Icon, 2, now.AddDays(1), now) == "", "Icon only.");
+Check(EventDisplay.BarText(BarDisplay.Count, 2, now.AddDays(1), now) == " 2", "Count only.");
+Check(EventDisplay.BarText(BarDisplay.Countdown, 2, now.AddDays(1), now) == " 2 · 剩余 1 天", "Count and timer.");
+Check(EventDisplay.BarText(BarDisplay.Countdown, 0, null, now) == " 0", "No invented deadline.");
+var store = new Dalamud.Plugin.TestConfigStore();
+var config = System.Text.Json.JsonSerializer.Deserialize<PluginConfiguration>("""
+    {"Version":1,"EventsUrl":"https://example.org/custom.json","Characters":{"10":{"Events":{"old":{"Ignored":true,"LastNotifiedDate":"2026-10-25"}}}}}
+    """)!;
+Check(!config.Initialize(store) && config.BarMode == BarDisplay.Count && !config.HideBarWhenEmpty && config.ShowWebEvents,
+    "Old configurations gain the default display preferences.");
+Check(EventDisplay.ShowBar(config, true, false, 0, 0), "The default entry remains accessible.");
+Check(!EventDisplay.ShowBar(config, false, false, 1, 0), "Logged out.");
+config.BarMode = BarDisplay.Hidden;
+Check(!EventDisplay.ShowBar(config, true, true, 2, 1), "Explicit hiding applies even while loading.");
+config.BarMode = BarDisplay.Countdown;
+config.HideBarWhenEmpty = true;
+config.ShowWebEvents = false;
+Check(!EventDisplay.ShowBar(config, true, false, 0, 0), "Hide confirmed empty list.");
+Check(EventDisplay.ShowBar(config, true, true, 0, 0), "Do not hide outages.");
+Check(EventDisplay.ShowBar(config, true, false, 0, 1), "Allow opening pending entries.");
+config.Save();
+var saved = System.Text.Json.JsonSerializer.Deserialize<PluginConfiguration>(store.Saved!)!;
+Check(saved.BarMode == BarDisplay.Countdown && saved.HideBarWhenEmpty && !saved.ShowWebEvents,
+    "Display preferences survive saving.");
+Check(saved.EventsUrl == "https://example.org/custom.json" &&
+    saved.ForCharacter("10").Events["old"] is { Ignored: true, LastNotifiedDate: "2026-10-25" },
+    "Saving settings preserves the custom feed, ignores and reminder dates.");
+saved.BarMode = (BarDisplay)999;
+Check(saved.Initialize(store) && saved.BarMode == BarDisplay.Count, "Invalid modes reset to a valid selection.");
+foreach (var path in args) Accept(File.ReadAllText(path));
 Console.WriteLine($"Client data validation: {checks} checks passed without Dalamud or a running game.");

@@ -1,3 +1,4 @@
+import { mogProject } from "./discovery.js";
 import { chromium, type Page } from "playwright";
 import { loadCollectorConfiguration, type CollectorOverrides, type EventMetadataOverride } from "./configuration.js";
 import type { EventReward, PendingSeasonalEvent, SeasonalEvent, TeleportTarget } from "./models.js";
@@ -75,6 +76,14 @@ export async function parseDetailPage(
   const conditionalWindow = parseConditionalTimeWindow(body) ?? options.conditionalTimeFallbacks?.[id];
   const startAt = metadata?.startAt ?? parsedWindow?.startAt ?? conditionalWindow?.startAt ?? fallback?.startAt;
   const endAt = metadata?.endAt ?? parsedWindow?.endAt ?? fallback?.endAt;
+  // The travelling moogle is an exchange vendor, never a quest issuer.
+  if (mogProject.test(url)) {
+    const title = selectEventTitle([], await page.title()) ?? fallback?.title;
+    if (!title || !startAt || !endAt || !options.allowPartial) throw new Error(`missing collection event data: ${url}`);
+    const rewards = await extractRewards(page);
+    return { id, title, startAt, endAt, questName: null, questLevel: null, questNpc: null,
+      location: null, achievementId: null, rewards, sourceUrl: url, lastVerifiedAt: new Date().toISOString() };
+  }
   const ffxviQuestName = selectEventTitle(await page.locator(`${ffxviQuestBlockSelector} > div > h3`).allInnerTexts());
   const ffxviTitle = ffxviQuestName
     ? await page.locator(".ffxvi__header__logo img[alt]").evaluateAll(images => images[0]?.getAttribute("alt")?.trim()) : undefined;
@@ -327,6 +336,11 @@ export async function extractRewards(page: Page): Promise<EventReward[]> {
     if (validRewardName(item.name) && !rewards.has(item.name)) {
       rewards.set(item.name, { ...item, description: "", flags: [] });
     }
+  }
+
+  for (const label of await page.locator("#item .featured__item__name").allInnerTexts()) {
+    const name = label.trim();
+    if (validRewardName(name) && !rewards.has(name)) rewards.set(name, { name, category: "特别奖励", description: "", flags: [] });
   }
 
   // Exchange lists sometimes expose names only as table text, with unnamed

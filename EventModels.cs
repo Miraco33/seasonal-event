@@ -18,6 +18,19 @@ public sealed class EventsDocument
     [JsonRequired]
     public List<SeasonalEventData> Events { get; set; } = new();
 
+    private List<WebEventData>? webEvents;
+
+    [JsonPropertyName("webEvents")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<WebEventData>? WebEvents
+    {
+        get => webEvents;
+        set { webEvents = value; HasWebEventsProperty = true; }
+    }
+
+    [JsonIgnore]
+    public bool HasWebEventsProperty { get; private set; }
+
     private List<PendingEventData>? pendingEvents;
 
     [JsonPropertyName("pendingEvents")]
@@ -33,6 +46,29 @@ public sealed class EventsDocument
 
     [JsonPropertyName("collectionStatus")]
     public EventCollectionStatus? CollectionStatus { get; set; }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class WebEventData
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string SourceUrl { get; set; } = string.Empty;
+    public DateTimeOffset StartAt { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? EndAt
+    {
+        get;
+        set => field = value ?? throw new JsonException("官网活动截止时间不能为 null");
+    }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EndCondition
+    {
+        get;
+        set => field = value ?? throw new JsonException("官网活动结束条件不能为 null");
+    }
 }
 
 public sealed class EventCollectionStatus

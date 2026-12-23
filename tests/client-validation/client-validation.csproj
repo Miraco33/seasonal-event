@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="DalamudStubs.cs" />
+    <Compile Include="../../PluginConfiguration.cs" Link="PluginConfiguration.cs" />
+    <Compile Include="../../EventDisplay.cs" Link="EventDisplay.cs" />
     <Compile Include="../../EventModels.cs" Link="EventModels.cs" />
     <Compile Include="../../EventDataValidation.cs" Link="EventDataValidation.cs" />
   </ItemGroup>

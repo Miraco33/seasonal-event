@@ -32,6 +32,19 @@ public static class EventDataValidation
             throw new InvalidDataException("活动采集状态无效");
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
+        if (document.HasWebEventsProperty && (document.SchemaVersion != 2 || document.WebEvents == null))
+            throw new InvalidDataException("官网活动列表需要数据格式 2 且不能为 null");
+        foreach (var item in document.WebEvents ?? [])
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.Title) || !IsValidEventId(item.Id) ||
+                !item.Id.StartsWith("web-", StringComparison.Ordinal) || item.Id.Length is < 5 or > 19 ||
+                item.Id[4] == '0' || !item.Id[4..].All(char.IsAsciiDigit) || !ids.Add(item.Id) ||
+                item.SourceUrl != "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/" + item.Id[4..] ||
+                item.StartAt == default || (item.EndAt is { } end
+                    ? end <= item.StartAt || item.EndCondition != null
+                    : string.IsNullOrWhiteSpace(item.EndCondition) || item.EndCondition.Length > 120))
+                throw new InvalidDataException("官网活动的编号、时间或公告链接无效");
+        }
         foreach (var item in document.Events)
         {
             ValidateDetails(item, ids, document.SchemaVersion == 1);

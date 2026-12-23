@@ -93,6 +93,19 @@ jobs:
                 !validDate(events.publishedAt) || !Array.isArray(events.events)) fail(`${name} has an invalid document header`);
             const eventIds = new Set();
             for (const event of events.events) validateEvent(event, eventIds, partial);
+            if (Object.hasOwn(events, "webEvents")) {
+              if (!partial || !Array.isArray(events.webEvents)) fail("webEvents requires schema 2 and an array");
+              for (const entry of events.webEvents) {
+                if (!entry || !/^web-[1-9][0-9]{0,14}$/.test(entry.id) || eventIds.has(entry.id) ||
+                    typeof entry.title !== "string" || !entry.title.trim() || !validDate(entry.startAt) ||
+                    entry.sourceUrl !== "https://ff.web.sdo.com/web8/index.html#/newstab/newscont/" + entry.id.slice(4) ||
+                    Object.keys(entry).some(key => !["id","title","startAt","endAt","endCondition","sourceUrl"].includes(key)) ||
+                    (Object.hasOwn(entry, "endAt") ? Object.hasOwn(entry, "endCondition") || !validDate(entry.endAt) ||
+                      Date.parse(entry.endAt) <= Date.parse(entry.startAt) : typeof entry.endCondition !== "string" ||
+                      !entry.endCondition.trim() || entry.endCondition.length > 120)) fail("invalid web event");
+                eventIds.add(entry.id);
+              }
+            }
             if (Object.hasOwn(events, "pendingEvents")) {
               if (!partial || !Array.isArray(events.pendingEvents)) fail("pendingEvents requires schema 2 and an array");
               for (const event of events.pendingEvents) validateEvent(event, eventIds, true, true);
