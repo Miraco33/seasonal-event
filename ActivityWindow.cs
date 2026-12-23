@@ -156,23 +156,20 @@ public sealed partial class Plugin
         var alert = document.CollectionStatus?.Status == "alert";
         if (alert && (document.CollectionStatus?.Code != "candidate_review_required" || document.PendingEvents is not { Count: > 0 }))
             DrawWarning("部分资料未能核验，活动列表可能不完整。");
-        var (gameCount, webCount) = EventDisplay.SectionCounts(config.ShowWebEvents,
-            activeEvents.Count, webEvents.Count, pendingEvents.Count, pendingWebEvents.Count);
-        if (gameCount > 0)
+        var game = gameRows;
+        var web = webRows;
+        if (game.Length > 0)
         {
-            DrawSection("游戏内", gameCount, Jade);
-            foreach (var item in activeEvents.ToArray()) DrawGameRow(item, item.EndAt, now);
-            if (!config.ShowWebEvents) DrawPendingGameRows(now);
+            DrawSection("游戏内", game.Length, Jade);
+            foreach (var item in game) DrawGameRow(item, (item as SeasonalEventData)?.EndAt, now);
         }
-        if (webCount > 0)
+        if (web.Length > 0)
         {
-            if (gameCount > 0) ImGui.Spacing();
-            DrawSection("官网活动", webCount, Gold);
-            foreach (var item in webEvents) DrawWebRow(item, now);
-            DrawPendingGameRows(now);
-            foreach (var item in pendingWebEvents) DrawWebRow(item, now);
+            if (game.Length > 0) ImGui.Spacing();
+            DrawSection("官网活动", web.Length, Gold);
+            foreach (var item in web) DrawWebRow(item, now);
         }
-        if (gameCount + webCount == 0)
+        if (game.Length + web.Length == 0)
             TextWrappedUnformatted(alert ? "当前列表暂无可确认的进行中活动。" : "暂无可显示的活动。");
 
         var ignored = ignoredActiveEvents.Count + ignoredPendingEvents.Count;
@@ -185,11 +182,6 @@ public sealed partial class Plugin
                 TextWrappedUnformatted(item.Title);
             }
         }
-    }
-
-    private void DrawPendingGameRows(DateTimeOffset now)
-    {
-        foreach (var item in pendingEvents.ToArray()) DrawGameRow(item, null, now);
     }
 
     private void DrawWebRow(WebEventData item, DateTimeOffset now)

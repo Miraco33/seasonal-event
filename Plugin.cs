@@ -43,16 +43,14 @@ public sealed partial class Plugin : IDalamudPlugin
     private readonly EventDataService dataService;
     private readonly ICallGateSubscriber<uint, byte, bool> teleport;
     private readonly string cachePath;
-    private readonly List<SeasonalEventData> activeEvents = new();
+    private EventDetailsData[] gameRows = [];
+    private WebEventData[] webRows = [];
     private readonly List<SeasonalEventData> ignoredActiveEvents = new();
-    private readonly List<PendingEventData> pendingEvents = new();
     private readonly List<PendingEventData> ignoredPendingEvents = new();
     private readonly List<SeasonalEventData> seasonalTasks = new();
     private readonly Dictionary<string, List<string>> completionIssues = new(StringComparer.Ordinal);
     private CancellationTokenSource? refreshCts;
     private IDtrBarEntry? activityBar;
-    private readonly List<WebEventData> webEvents = new();
-    private readonly List<WebEventData> pendingWebEvents = new();
     private bool windowVisible;
     private bool showSettings;
     private string? expandedId;
@@ -228,14 +226,12 @@ public sealed partial class Plugin : IDalamudPlugin
 
     private void ClearActivities()
     {
-        activeEvents.Clear();
+        gameRows = [];
+        webRows = [];
         ignoredActiveEvents.Clear();
-        pendingEvents.Clear();
         ignoredPendingEvents.Clear();
         seasonalTasks.Clear();
         completionIssues.Clear();
-        webEvents.Clear();
-        pendingWebEvents.Clear();
     }
 
     private void EvaluateActiveEvents(DateTimeOffset now)
@@ -256,6 +252,7 @@ public sealed partial class Plugin : IDalamudPlugin
         if (characterId == null) return;
         var character = config.ForCharacter(characterId);
         var today = TimeZoneInfo.ConvertTime(now, ChinaTimeZone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var visibleGame = new List<EventDetailsData>();
         var shouldNotify = false;
         var stateChanged = false;
 
@@ -272,18 +269,16 @@ public sealed partial class Plugin : IDalamudPlugin
             EvaluateItem(item);
         }
 
-        activeEvents.Sort((a, b) => a.EndAt.CompareTo(b.EndAt));
+        (gameRows, webRows) = EventDisplay.GroupRows(visibleGame, document, config.ShowWebEvents, now);
         seasonalTasks.Sort((a, b) => a.EndAt.CompareTo(b.EndAt));
         // Recheck shortly after turn-in without polling the game on every frame.
         if (seasonalTasks.Count > 0) ScheduleBoundary(now.AddSeconds(5));
         if (config.ShowWebEvents)
         {
-            webEvents.AddRange(EventDisplay.ActiveWebEvents(document, now));
             foreach (var item in document.WebEvents ?? [])
             {
                 ScheduleBoundary(item.StartAt);
                 if (item.EndAt.HasValue) ScheduleBoundary(item.EndAt.Value);
-                else if (item.StartAt <= now) pendingWebEvents.Add(item);
             }
         }
         UpdateBar(now);
@@ -334,8 +329,7 @@ public sealed partial class Plugin : IDalamudPlugin
             }
             if (issues.Count > 0) completionIssues[item.Id] = issues;
 
-            if (item is PendingEventData pending) pendingEvents.Add(pending);
-            else activeEvents.Add((SeasonalEventData)item);
+            visibleGame.Add(item);
             if (taskState != TaskState.Outstanding || item is not SeasonalEventData task) return;
             seasonalTasks.Add(task);
             if (state.LastNotifiedDate == today) return;

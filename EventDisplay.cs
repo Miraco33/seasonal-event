@@ -31,10 +31,15 @@ internal static class EventDisplay
         return questCompleted || achievementCompleted ? TaskState.Completed : TaskState.Outstanding;
     }
 
-    // Pending entries share the website section. Keep game details reachable
-    // when the user turns off website links.
-    public static (int Game, int Web) SectionCounts(bool showWeb, int activeGame, int activeWeb, int pendingGame, int pendingWeb) =>
-        showWeb ? (activeGame, activeWeb + pendingGame + pendingWeb) : (activeGame + pendingGame, 0);
+    // The source determines the section. A missing deadline only affects row order.
+    public static (EventDetailsData[] Game, WebEventData[] Web) GroupRows(
+        IEnumerable<EventDetailsData> visibleGame, EventsDocument document, bool showWeb, DateTimeOffset now)
+    {
+        var game = visibleGame.OrderBy(item => (item as SeasonalEventData)?.EndAt ?? DateTimeOffset.MaxValue).ToArray();
+        if (!showWeb) return (game, []);
+        var pending = (document.WebEvents ?? []).Where(item => item.EndAt == null && item.StartAt <= now);
+        return (game, [.. ActiveWebEvents(document, now), .. pending]);
+    }
 
     public static bool ShowBar(PluginConfiguration config, bool loggedIn, bool unavailable, int taskCount) =>
         loggedIn && config.BarMode != BarDisplay.Hidden &&

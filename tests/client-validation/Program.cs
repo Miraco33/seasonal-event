@@ -195,9 +195,6 @@ Check(EventDisplay.ClassifyTask(star, 258, 249, true, false, false) == TaskState
 Check(EventDisplay.ClassifyTask(star, 0, 249, false, false, false) == TaskState.Information, "Require festival metadata.");
 Check(EventDisplay.ClassifyTask(star, 257, 252, false, true, true) == TaskState.Information,
     "A completed visitor unlock must not hide an ongoing activity.");
-Check(EventDisplay.SectionCounts(true, 1, 4, 1, 1) == (1, 6), "Both pending rows count towards the six website entries.");
-Check(EventDisplay.SectionCounts(false, 1, 4, 1, 1) == (2, 0), "Keep pending game details when website links are off.");
-Check(EventDisplay.SectionCounts(true, 0, 0, 1, 1) == (0, 2), "Pending-only list has just one section.");
 Check(EventDisplay.ClassifyTask(Festival("欢迎，妖怪宠物", 25), 39, 252, false, true, true) == TaskState.Information,
     "Yokai Watch stays visible after completing the visitor achievement.");
 Check(EventDisplay.ClassifyTask(Festival("抓紧胜利的王冠！", 10), 148, 252, false, false, false) == TaskState.Information,
@@ -209,6 +206,30 @@ var keyboard = Festival("魔光键影", 15);
 keyboard.AchievementId = null;
 Check(EventDisplay.ClassifyTask(keyboard, 257, 252, false, true, false) == TaskState.Information, "Keyboard activity is informational.");
 Check(EventDisplay.ClassifyTask(keyboard, 257, 249, false, false, false) == TaskState.Information, "Missing achievement.");
+var pendingCrossover = new PendingEventData
+{
+    Title = "魔光键影", QuestId = 71002, StartAt = now.AddDays(-2), EndCondition = "版本更新维护前",
+};
+var pendingNotice = EventDataValidation.DeserializeAndValidate(webPending.ToJsonString()).WebEvents!.Single();
+var notices = new EventsDocument
+{
+    WebEvents = [pendingNotice, .. Enumerable.Range(1, 4).Select(i => new WebEventData
+    {
+        Id = $"web-{i}", StartAt = now.AddDays(-1), EndAt = now.AddDays(i)
+    })],
+};
+var sections = EventDisplay.GroupRows([pendingCrossover, collection], notices, true, now);
+Check(sections.Game.SequenceEqual([collection, pendingCrossover]) && sections.Web.Length == 5,
+    "After the seasonal quest is done, the game section has two activities and the website has five.");
+Check(sections.Web.Last() == pendingNotice, "Only the website notice with no date belongs at the end of website links.");
+var noLinks = EventDisplay.GroupRows([pendingCrossover, collection], notices, false, now);
+Check(noLinks.Game.SequenceEqual(sections.Game) && noLinks.Web.Length == 0, "Website visibility cannot move a game event.");
+var pendingSections = EventDisplay.GroupRows([pendingCrossover], new EventsDocument { WebEvents = [pendingNotice] }, true, now);
+Check(pendingSections.Game.Single() == pendingCrossover && pendingSections.Web.Single() == pendingNotice,
+    "Unknown deadlines never form a separate section.");
+var confirmed = EventDisplay.GroupRows([collection, keyboard, star], notices, true, now);
+Check(confirmed.Game.SequenceEqual([star, keyboard, collection]) && confirmed.Web.Length == 5,
+    "A confirmed crossover stays in game and sorts by its deadline.");
 collection.QuestId = 71001;
 collection.Rewards.Clear();
 Check(EventDisplay.ClassifyTask(collection, 258, 249, false, false, false) == TaskState.Information, "Missing rewards.");

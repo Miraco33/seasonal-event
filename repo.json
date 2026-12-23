@@ -5,7 +5,7 @@
     "Punchline": "在信息栏跟踪未完成的季节任务，点击日历查看全部活动",
     "Description": "国服 Final Fantasy XIV 活动日历。信息栏计数、倒计时和每日提醒只跟踪当前角色未完成的季节任务。点开可查看持续玩法、任务位置、活动奖励和官网公告。",
     "InternalName": "seasonalevent",
-    "AssemblyVersion": "1.3.1.0",
+    "AssemblyVersion": "1.3.2.0",
     "RepoUrl": "https://github.com/Miraco33/seasonal-event",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -22,9 +22,9 @@
     "CategoryTags": [
       "utility"
     ],
-    "Changelog": "1.3.1 信息栏改用日历，只统计可判定完成的季节任务。持续玩法和官网活动仅供查看。居中工具栏图标，为分类标题添加底色，将日期待定条目并入官网活动。",
-    "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.1/seasonalevent.zip",
-    "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.1/seasonalevent.zip",
-    "LastUpdate": 1798032179
+    "Changelog": "1.3.2 修正游戏内活动与官网活动的分组和数量。魔光键影、糖豆人、妖怪手表等联动任务始终显示在游戏内，日期待定的活动排在各自分组末尾。只有可判定完成的季节任务计入待办。",
+    "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.2/seasonalevent.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.2/seasonalevent.zip",
+    "LastUpdate": 1798032713
   }
 ]
