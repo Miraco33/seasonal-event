@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 255,
-  "publishedAt": "2026-12-23T11:24:55.406Z",
+  "dataVersion": 256,
+  "publishedAt": "2026-12-23T12:25:28.152Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-23T11:23:58.353Z",
+      "lastVerifiedAt": "2026-12-23T12:24:35.035Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -174,7 +174,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-23T11:24:15.825Z",
+      "lastVerifiedAt": "2026-12-23T12:24:50.784Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -370,7 +370,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2026-12-23T11:24:34.454Z",
+      "lastVerifiedAt": "2026-12-23T12:24:40.182Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -553,7 +553,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-23T11:24:12.833Z",
+      "lastVerifiedAt": "2026-12-23T12:24:46.571Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
