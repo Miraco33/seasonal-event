@@ -102,7 +102,7 @@ GitHub Pages 发布新版 [`events-v2.json`](https://miraco33.github.io/seasonal
 
 数据源只保存公共活动资料，不保存角色、账号或反馈隐私信息。插件使用 HTTPS、缓存和 ETag，网络失败时继续使用本地缓存。
 
-推送到 `main` 且网页或公共数据发生变化时，`.github/workflows/pages.yml` 会自动部署 Pages；也可以从 GitHub Actions 页面手动触发。仓库需要在 GitHub Pages 设置中选择 **GitHub Actions** 作为发布来源。
+推送到 `main` 且网页或公共数据发生变化时，`.github/workflows/pages.yml` 会自动部署 Pages；也可以从 GitHub Actions 页面手动触发。仓库需要在 GitHub Pages 设置中选择 **GitHub Actions** 作为发布来源。工作流按运行尝试次数命名上传文件，短暂等待文件元数据同步后再部署，避免重试时误选同名文件。
 
 ### 3. 活动采集与标准化服务
 
