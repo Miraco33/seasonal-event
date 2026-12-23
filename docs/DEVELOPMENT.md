@@ -4,7 +4,7 @@
 
 ## 在线安装
 
-当前版本为 1.2.1。在游戏中打开 `/xlsettings`，进入 **Experimental**，将下面的地址加入 **Custom Plugin Repositories** 并保存：
+当前版本为 1.3.0。在游戏中打开 `/xlsettings`，进入 **Experimental**，将下面的地址加入 **Custom Plugin Repositories** 并保存：
 
 ```text
 https://raw.githubusercontent.com/Miraco33/seasonal-event/refs/heads/main/repo.json
@@ -45,17 +45,17 @@ https://raw.githubusercontent.com/Miraco33/seasonal-event/refs/heads/main/repo.j
 
 展示的任务名称和地图用于开始活动，数据中的 `questId` 用于判断活动完成，可以指向后续最终任务。FF15 接取任务为“黑衣青年”`68694`，完整链依次为 `68694 → 68695 → 68696`，完成判断使用“风之使者”`68696`，成就“战友”`2241` 也指向该任务。糖豆人使用活动任务“抓紧胜利的王冠！”`70337`；完成该任务表示接取解锁任务已完成，不代表 23 项兑换奖励收齐，不能使用前置“前往游乐场”`65970` 作为活动完成条件。
 
-1.2.1 继续从 GitHub Pages 的公开 HTTPS 地址 [`events-v2.json`](https://miraco33.github.io/seasonal-event/events-v2.json) 获取数据。用户可以在 `/seasonalevent` 窗口的“数据源设置”中改用其他兼容地址，再点击“保存并刷新”。开发版占位地址、旧官方 GitHub Raw 地址和旧官方 Pages `events.json` 地址会自动迁移到 v2；用户自行填写的其他数据源及角色状态保持不变。客户端同时接受 schema 1 的完整数据和 schema 2 的部分资料，不把已提供但无效的字段当作缺失字段。旧 1.1.x 继续读取 `events` 和采集告警，但不显示待定列表。
+1.3.0 继续从 GitHub Pages 的公开 HTTPS 地址 [`events-v2.json`](https://miraco33.github.io/seasonal-event/events-v2.json) 获取数据。用户可以在 `/seasonalevent` 窗口的“数据源设置”中改用其他兼容地址，再点击“保存并刷新”。开发版占位地址、旧官方 GitHub Raw 地址和旧官方 Pages `events.json` 地址会自动迁移到 v2；用户自行填写的其他数据源及角色状态保持不变。客户端同时接受 schema 1 的完整数据和 schema 2 的部分资料，不把已提供但无效的字段当作缺失字段。旧 1.1.x 继续读取 `events` 和采集告警，但不显示待定列表。
 
 schema 2 中未知的任务名称、NPC 和地点可为 `null`，尚未提取的奖励可为 `[]`。这些缺口在窗口中明确显示；地图缺失时不能打开旗标，奖励为空时引导查看官网。正常 `events` 的标题、起止时间和 HTTPS 来源仍必须可靠。可选 `pendingEvents` 与其分开保存，未提供时视为空；每项沿用活动共同字段，必须有已核验 `startAt`、官方原文 `endCondition` 和 `lastVerifiedAt`，不得包含 `endAt`，也不得用 `null` 或猜测维护日代替。`collectionStatus.status=alert` 仍保留告警，空的正常活动列表不等于官网没有活动。
 
 ### 信息栏和活动窗口
 
-开发版在原有配置上新增 `BarMode`（隐藏、图标、数量、数量和倒计时，默认数量）、`HideBarWhenEmpty`（默认关闭）和 `ShowWebEvents`（默认开启）。旧配置缺少这些字段时使用默认值，角色和数据源配置保持不变。`Plugin.cs` 持有单个 DTR 条目，登出隐藏、卸载解除回调并移除。`ActivityWindow.cs` 负责窗口局部样式和交互，`EventDisplay.cs` 负责倒计时和官网活动时间过滤。
+1.3.0 在原有配置上新增 `BarMode`（隐藏、图标、数量、数量和倒计时，默认数量）、`HideBarWhenEmpty`（默认关闭）和 `ShowWebEvents`（默认开启）。旧配置缺少这些字段时使用默认值，角色和数据源配置保持不变。`Plugin.cs` 持有单个 DTR 条目，登出隐藏、卸载解除回调并移除。`ActivityWindow.cs` 负责窗口局部样式和交互，`EventDisplay.cs` 负责倒计时和官网活动时间过滤。
 
 信息栏统计当前角色可见的进行中活动，排除待定、已忽略、已完成和未开始的条目。两类活动各自按截止时间排序，信息栏倒计时取两组中的最早截止时间。只有待定条目时保留入口，计数为零。未获取数据时区分加载和失败，避免把无数据解释为零场活动。
 
-schema 2 增加可选的 `webEvents`。每条只含 `id`、`title`、`sourceUrl`、`startAt` 以及互斥的 `endAt` 或 `endCondition`。编号为 `web-公告编号`，链接指向同一编号的国服公告。无截止日期时只在开始后列入待定区。该字段不进入 schema 1，旧客户端继续读取原游戏内列表。已发布采集器不会自动获取这些变更，需另行部署。
+schema 2 增加可选的 `webEvents`。每条只含 `id`、`title`、`sourceUrl`、`startAt` 以及互斥的 `endAt` 或 `endCondition`。编号为 `web-公告编号`，链接指向同一编号的国服公告。无截止日期时只在开始后列入待定区。该字段不进入 schema 1，旧客户端继续读取原游戏内列表。采集器变更需随插件同步部署。
 
 游戏内验收还应检查以下行为。
 
@@ -254,6 +254,8 @@ node scripts/verify-game-data.mjs output/game-data-verification.json
 ## 自定义仓库发布流程
 
 本项目通过自己的 `repo.json` 分发，无需提交到 Dalamud 主库。用户添加仓库地址后，安装器依据 `AssemblyVersion` 和安装、更新下载链接获取 Release ZIP。
+
+推送插件更新与正式发布在同一次操作中完成，除非用户明确限定范围。纯文档和定时数据更新无需新建客户端 Release。涉及采集器的版本同步部署云端服务。维护者负责无游戏环境下的自动检查、全新解压与覆盖升级模拟、公开回读和 CI 验收，无需用户准备独立测试环境。无法在游戏内验证的交互需在发布记录中说明。
 
 1. 同步 `SeasonalEvent.csproj` 的三个版本字段、`seasonalevent.json`、`repo.json` 的版本和更新说明；新版本必须高于已发布版本。更新 `repo.json` 的下载地址与 `LastUpdate`。
 2. 更新用户说明，执行 `build.ps1 -Mode Release`。核对 ZIP 根目录只有插件 DLL、插件清单和 deps.json，且版本一致。
