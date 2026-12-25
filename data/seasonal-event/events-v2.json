@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 264,
-  "publishedAt": "2026-12-25T12:28:45.042Z",
+  "dataVersion": 265,
+  "publishedAt": "2026-12-25T18:28:47.278Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-25T12:27:50.755Z",
+      "lastVerifiedAt": "2026-12-25T18:27:50.735Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -91,7 +91,7 @@
       "achievementId": null,
       "rewards": [],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
-      "lastVerifiedAt": "2026-12-25T12:28:23.960Z",
+      "lastVerifiedAt": "2026-12-25T18:27:56.233Z",
       "endAt": "2027-01-18T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396965"
     },
@@ -190,7 +190,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-25T12:28:02.617Z",
+      "lastVerifiedAt": "2026-12-25T18:28:10.789Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -386,7 +386,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2026-12-25T12:27:54.246Z",
+      "lastVerifiedAt": "2026-12-25T18:28:00.086Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -569,7 +569,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-25T12:27:59.615Z",
+      "lastVerifiedAt": "2026-12-25T18:28:06.896Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
