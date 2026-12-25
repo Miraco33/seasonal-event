@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 263,
-  "publishedAt": "2026-12-25T06:26:07.432Z",
+  "dataVersion": 264,
+  "publishedAt": "2026-12-25T12:28:45.042Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,9 +75,25 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-25T06:25:13.695Z",
+      "lastVerifiedAt": "2026-12-25T12:27:50.755Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
+    },
+    {
+      "id": "seasonal-79b5458cd23e",
+      "title": "羊佑织梦降神节",
+      "startAt": "2026-12-31T23:00:00+08:00",
+      "questName": "羊佑织梦降神节",
+      "questLevel": 15,
+      "questNpc": "未奉行",
+      "questId": null,
+      "location": null,
+      "achievementId": null,
+      "rewards": [],
+      "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
+      "lastVerifiedAt": "2026-12-25T12:28:23.960Z",
+      "endAt": "2027-01-18T23:00:00+08:00",
+      "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396965"
     },
     {
       "id": "seasonal-aae61e8dfaea",
@@ -174,7 +190,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-25T06:25:27.836Z",
+      "lastVerifiedAt": "2026-12-25T12:28:02.617Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -370,7 +386,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2026-12-25T06:25:17.050Z",
+      "lastVerifiedAt": "2026-12-25T12:27:54.246Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -553,13 +569,13 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-25T06:25:23.925Z",
+      "lastVerifiedAt": "2026-12-25T12:27:59.615Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
   ],
   "collectionStatus": {
     "status": "alert",
-    "code": "candidate_review_required"
+    "code": "image_enrichment_incomplete"
   }
 }
