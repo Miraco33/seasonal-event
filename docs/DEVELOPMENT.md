@@ -257,6 +257,8 @@ node scripts/verify-game-data.mjs output/game-data-verification.json
 
 本项目通过自己的 `repo.json` 分发，无需提交到 Dalamud 主库。用户添加仓库地址后，安装器依据 `AssemblyVersion` 和安装、更新下载链接获取 Release ZIP。
 
+同一清单也分发独立插件「雇员改价助手」。更新清单时按 `InternalName` 定位条目，保留其他插件的条目和下载地址。改价助手使用 `retainerreprice-v版本号` 标签和 `retainerreprice.zip`，发布时将 `make_latest` 设为 `false`。这类发布不修改 Seasonal Event 客户端版本、活动数据或采集器，仍需核验公开下载、订阅清单和 Pages 部署。
+
 推送插件更新与正式发布在同一次操作中完成，除非用户明确限定范围。纯文档和定时数据更新无需新建客户端 Release。涉及采集器的版本同步部署云端服务。维护者负责无游戏环境下的自动检查、全新解压与覆盖升级模拟、公开回读和 CI 验收，无需用户准备独立测试环境。无法在游戏内验证的交互需在发布记录中说明。
 
 1. 同步 `SeasonalEvent.csproj` 的三个版本字段、`seasonalevent.json`、`repo.json` 的版本和更新说明；新版本必须高于已发布版本。更新 `repo.json` 的下载地址与 `LastUpdate`。

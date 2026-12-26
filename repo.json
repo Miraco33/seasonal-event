@@ -26,5 +26,34 @@
     "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.2/seasonalevent.zip",
     "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/v1.3.2/seasonalevent.zip",
     "LastUpdate": 1798032713
+  },
+  {
+    "Author": "Miraco33",
+    "Name": "雇员改价助手",
+    "Punchline": "配合 AutoRetainer，一次确认调整全部雇员在售单价",
+    "Description": "在雇员列表左侧预览或确认批量改价。由 AutoRetainer 逐个打开当前角色的可用雇员，按本服在售单价比价。支持同价、减 1 金币、单品底价、HQ/NQ 分开、排除自己的雇员和限制降幅。输入 /reprice 打开设置。请勿同时运行其他改价任务。",
+    "InternalName": "retainerreprice",
+    "AssemblyVersion": "1.0.0.0",
+    "RepoUrl": "https://github.com/Miraco33/seasonal-event/releases/tag/retainerreprice-v1.0.0",
+    "ApplicableVersion": "any",
+    "DalamudApiLevel": 15,
+    "CanUnloadAsync": false,
+    "AcceptsFeedback": true,
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "Tags": [
+      "雇员",
+      "市场",
+      "改价",
+      "RetainerReprice",
+      "AutoRetainer"
+    ],
+    "CategoryTags": [
+      "utility"
+    ],
+    "Changelog": "1.0.0 首版。支持全雇员预览、确认改价、单品保护和手动填价。首次使用建议先预览，游戏内交互待实测。",
+    "DownloadLinkInstall": "https://github.com/Miraco33/seasonal-event/releases/download/retainerreprice-v1.0.0/retainerreprice.zip",
+    "DownloadLinkUpdate": "https://github.com/Miraco33/seasonal-event/releases/download/retainerreprice-v1.0.0/retainerreprice.zip",
+    "LastUpdate": 1798293010
   }
 ]
