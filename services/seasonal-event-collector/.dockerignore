@@ -1,4 +1,11 @@
-node_modules
-dist
-output
-.env
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/
+!src/*.ts
+src/*.test.ts
+!config/
+!config/collector.json
+!config/game-quest-index.json
+!config/verified-quests.json

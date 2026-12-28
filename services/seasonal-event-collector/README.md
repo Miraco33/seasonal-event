@@ -47,6 +47,23 @@ docker compose run --rm collector
 
 Oracle 云服务器使用同一镜像和同一 `.env`，由 cron 或 systemd 定期执行即可，不需要修改容器代码。
 
+### 镜像内容与离线验证
+
+生产镜像使用 Node 22 Bookworm slim。公告发现和专题提取都使用无头 Chromium，构建时由锁文件中的 Playwright 安装匹配架构的 Headless Shell、浏览器运行库和字体。镜像保留 Tesseract 简体中文与英文模型，不安装完整 Chromium、Firefox 或 WebKit。开发依赖、测试、源码映射、宿主机输出和部署状态不进入运行镜像。构建需要能访问 npm、Debian 和 Playwright 下载源。GitHub Actions 的浏览器测试环境独立于生产镜像。
+
+Compose 继续只读挂载 `config/`。独立镜像内置的任务索引使用 gzip 无损压缩，解压后最多 32 MiB。仅当同目录下缺少 `game-quest-index.json` 时读取 `game-quest-index.json.gz`。两种格式都执行原有索引校验，损坏或无法读取的 JSON 不会被压缩备份掩盖。
+
+已有 FF15 接取任务原图时，可按下面的方式在禁网容器中验收。脚本核对原图 SHA-256，在本地重放专题和图片响应，实际运行浏览器渲染、中英文 OCR、坐标及任务核验、奖励和时间提取。它不调用采集发布入口，不挂载服务器状态、凭据或缓存。比较两版输出中的 `indexHash` 和 `eventHash`，并单独检查坐标和置信度。验收独立镜像后，加上 `-v "$PWD/config:/app/config:ro"` 再测挂载路径。
+
+```sh
+docker build -t seasonal-event-collector:check .
+docker run --rm --init --network none --read-only --tmpfs /tmp:rw,size=96m,mode=1777 \
+  --user "$(id -u):$(id -g)" --cpus 0.5 --memory 768m --pids-limit 256 -e HOME=/tmp \
+  -v "$PWD/scripts/verify-offline-image.mjs:/app/scripts/verify-offline-image.mjs:ro" \
+  -v "$PWD/output/ocr-probe/ffxv-start.png:/sample.png:ro" \
+  --entrypoint node seasonal-event-collector:check scripts/verify-offline-image.mjs /sample.png
+```
+
 ## 发布模式
 
 - `PUBLISH_MODE=filesystem`：新版写入 `OUTPUT_FILE`（`events-v2.json`），兼容子集写入 `LEGACY_OUTPUT_FILE`（`events.json`），适合本机、Docker 挂载和 GitHub Actions。

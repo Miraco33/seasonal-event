@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import type { EventLocation, EventReward, TeleportTarget } from "./models.js";
 import { parseVerifiedQuestCatalogue, type VerifiedQuestDefinition } from "./verified-quests.js";
 import { parseGameDataIndex, type GameDataIndex } from "./game-index.js";
@@ -57,6 +58,19 @@ const defaultConfigurationFile = fileURLToPath(new URL("../config/collector.json
 const defaultVerifiedQuestsFile = fileURLToPath(new URL("../config/verified-quests.json", import.meta.url));
 const defaultGameIndexFile = fileURLToPath(new URL("../config/game-quest-index.json", import.meta.url));
 
+// Compose mounts the editable JSON. Standalone images carry the same bytes
+// compressed. Never mask a malformed or unreadable mounted index.
+export function loadGameIndex(path: string): GameDataIndex {
+  let contents: string;
+  try {
+    contents = readFileSync(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    contents = gunzipSync(readFileSync(path + ".gz"), { maxOutputLength: 32 * 1024 * 1024 }).toString("utf8");
+  }
+  return parseGameDataIndex(JSON.parse(contents));
+}
+
 export function loadCollectorConfiguration(): CollectorConfiguration {
   const configuredPath = process.env.COLLECTOR_CONFIG_FILE?.trim();
   const configFile = configuredPath ? resolve(configuredPath) : defaultConfigurationFile;
@@ -87,7 +101,7 @@ export function loadCollectorConfiguration(): CollectorConfiguration {
       completion: { ...document.overrides.completion, ...readEnvironmentMap("COMPLETION_OVERRIDES") } as Record<string, CompletionOverride>,
       metadata: { ...document.overrides.metadata, ...readEnvironmentMap("EVENT_METADATA_OVERRIDES") } as Record<string, EventMetadataOverride>,
       verifiedQuests: parseVerifiedQuestCatalogue(JSON.parse(readFileSync(defaultVerifiedQuestsFile, "utf8"))).quests,
-      gameIndex: parseGameDataIndex(JSON.parse(readFileSync(defaultGameIndexFile, "utf8"))),
+      gameIndex: loadGameIndex(defaultGameIndexFile),
     },
   };
 }

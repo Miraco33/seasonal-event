@@ -1,9 +1,27 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { loadCollectorConfiguration } from "./configuration.js";
+import { gzipSync } from "node:zlib";
+import { loadCollectorConfiguration, loadGameIndex } from "./configuration.js";
+
+test("the packaged quest index is lossless and never overrides mounted JSON", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "seasonal-index-"));
+  try {
+    const path = join(directory, "game-quest-index.json");
+    const raw = await readFile(new URL("../config/game-quest-index.json", import.meta.url));
+    await writeFile(path + ".gz", gzipSync(raw));
+    assert.deepEqual(loadGameIndex(path), JSON.parse(raw.toString("utf8")));
+    await writeFile(path, "{}");
+    assert.throws(() => loadGameIndex(path), /invalid offline game index/);
+    await rm(path);
+    await writeFile(path + ".gz", "broken");
+    assert.throws(() => loadGameIndex(path), { code: "Z_DATA_ERROR" });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 const environmentNames = [
   "COLLECTOR_CONFIG_FILE", "SOURCE_URLS", "DISCOVERY_URLS", "CANDIDATE_URLS", "IGNORED_CANDIDATE_URLS",

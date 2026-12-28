@@ -6,6 +6,14 @@
 
 采集器支持自动发现、部分资料和双数据文件。本地修改或 `git pull` 不会自动更新已经构建的容器镜像；云端升级需取得部署授权，重建采集器镜像并检查 dry-run，之后再运行正式发布。
 
+## 精简镜像与隔离验收
+
+定时任务只运行 `seasonal-event-collector:oracle-arm64`。重建前确认构建目录已有本次精简配方，首行为 `FROM node:22-bookworm-slim AS base`，并且包含配套的 `.dockerignore` 和支持 gzip 的 `src/configuration.ts`。此前的完整 Playwright 配方会重新安装多套浏览器。不要在只有旧配方的部署检出中直接执行 Compose 构建。
+
+独立验收时，在与服务器采集器源码基线一致的私有目录里用 `docker build -t seasonal-event-collector:check .` 构建。按[采集器离线验证](../../README.md#镜像内容与离线验证)分别验证原镜像和候选镜像，测试时保留原镜像的引用。要复用 Compose 配方，按 `run-and-publish.sh` 导出实际运行用户的 `COLLECTOR_UID` 和 `COLLECTOR_GID`，不要直接沿用示例值。使用独立项目名、禁网、临时读写目录和只读配置。测试入口只能运行离线脚本，不加载生产凭据或写入正式挂载。核对完整索引、中文字体、英文及中文 OCR、活动字段、缓存首次写入和再次读取。切换时避开定时任务并持有包装脚本使用的同一把锁，复验通过后才移除旧版引用。
+
+离线验收不读取实时官网，也不发布数据。生产采集、定时器操作与仓库发布按各自授权范围执行。比较空间时分别记录 `docker system df -v` 的镜像占用、共享层及构建缓存，以及 `df -B1 /opt` 的系统盘可用字节，不能把已共享的镜像层和缓存重复相加。
+
 ## 图片识别与运行资源
 
 采集器在独立容器内执行 Tesseract 中英文 OCR，云服务器无需安装游戏。镜像使用 Linux 系统 OCR 模型。`config/game-quest-index.json` 保存国服 `2026.09.15.0000.0000` 的 5377 条任务及 755 条任务相关成就，`config/verified-quests.json` 保留人工核验资料作为补充。
