@@ -17,6 +17,7 @@ const overrides = { locations: {}, rewards: {}, completion: {}, verifiedQuests: 
 const ff16Quest = "于烈焰炽灼的大地";
 const ff16Map = "https://static.web.sdo.com/jijiamobile/pic/ff14/20240807ffxvi/actimages/x79huWW-wiVeAvweXqmAkIc98A.png";
 const cases = [
+  { url: "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html", quest: "羊佑织梦降神节", id: "image-heavensturn" },
   { url: "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html", quest: "星芒节与承载友情的雪橇", id: "image-starlight" },
   { url: "https://actff1.web.sdo.com/project/20260915ffxv/index.html", quest: "黑衣青年", id: "image-ffxv",
     window: { startAt: "2026-09-24T16:00:00+08:00", endAt: "2026-10-13T23:00:00+08:00" } },
@@ -58,6 +59,11 @@ try {
         assert.deepEqual([event.location?.displayX, event.location?.displayY], item.quest === ff16Quest ? [8.8, 9.8] : [root.location.mapX, root.location.mapY]);
         assert.deepEqual([event.location.x, event.location.y, event.location.z], [root.location.x, root.location.y, root.location.z]);
         if (item.quest === "黑衣青年") assert.equal(event.questId, 68696);
+        if (item.id === "image-heavensturn") {
+          assert.deepEqual([event.location.displayX, event.location.displayY], [11.5, 13.9]);
+          assert.equal(event.questId, 70913);
+          assert.equal(event.achievementId, 3790);
+        }
         if (item.id === "image-starlight") {
           assert.deepEqual([event.location.displayX, event.location.displayY], [10.2, 9.4]);
           assert.equal(event.questId, 71001);

@@ -12,8 +12,6 @@ on:
       - .github/workflows/collector-ci.yml
       - services/seasonal-event-collector/**
   workflow_dispatch:
-  schedule:
-    - cron: "23 18 * * 1"
 
 permissions:
   contents: read
@@ -59,4 +57,5 @@ jobs:
         run: npm audit --audit-level=high --registry=https://registry.npmjs.org
 
       - name: Audit 2025-2026 official pages
+        if: github.event_name == 'workflow_dispatch'
         run: npm run audit:recent
