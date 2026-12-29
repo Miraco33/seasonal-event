@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 280,
-  "publishedAt": "2026-12-29T12:27:55.300Z",
+  "dataVersion": 281,
+  "publishedAt": "2026-12-29T14:12:12.153Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-29T12:26:49.080Z",
+      "lastVerifiedAt": "2026-12-29T14:11:19.372Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -97,9 +97,21 @@
         "displayY": 13.9
       },
       "achievementId": 3790,
-      "rewards": [],
+      "rewards": [
+        {
+          "name": "转梦兽",
+          "category": "宠物",
+          "description": "珍稀\n独占\n转梦兽\n\n宠物\n\n获得新宠物“转梦兽”。\n为降神节远道而来的梦貘幼崽，打扮得像绵羊一样毛茸茸。\n\n商店贩售:无\n\n不可出售不可在市场出售\n获得宠物\n\n转梦兽",
+          "flags": [
+            "珍稀",
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        }
+      ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
-      "lastVerifiedAt": "2026-12-29T12:26:54.182Z",
+      "lastVerifiedAt": "2026-12-29T14:11:23.477Z",
       "endAt": "2027-01-18T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396965"
     },
@@ -198,7 +210,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-29T12:27:13.534Z",
+      "lastVerifiedAt": "2026-12-29T14:11:36.055Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -394,7 +406,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2026-12-29T12:26:57.526Z",
+      "lastVerifiedAt": "2026-12-29T14:11:26.938Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -577,7 +589,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-29T12:27:06.034Z",
+      "lastVerifiedAt": "2026-12-29T14:11:32.942Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }

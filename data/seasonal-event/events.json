@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 10,
-  "publishedAt": "2026-12-19T15:26:21.610Z",
+  "dataVersion": 11,
+  "publishedAt": "2026-12-29T14:12:12.153Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,8 +75,43 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-19T15:26:00.258Z",
+      "lastVerifiedAt": "2026-12-29T14:11:19.372Z",
       "endAt": "2026-12-31T23:00:00+08:00"
+    },
+    {
+      "id": "seasonal-79b5458cd23e",
+      "title": "羊佑织梦降神节",
+      "startAt": "2026-12-31T23:00:00+08:00",
+      "questName": "羊佑织梦降神节",
+      "questLevel": 15,
+      "questNpc": "未奉行",
+      "questId": 70913,
+      "location": {
+        "territoryId": 128,
+        "mapId": 11,
+        "x": 17.196800231933594,
+        "y": 45.65599822998047,
+        "z": 133.86700439453125,
+        "displayX": 11.5,
+        "displayY": 13.9
+      },
+      "achievementId": 3790,
+      "rewards": [
+        {
+          "name": "转梦兽",
+          "category": "宠物",
+          "description": "珍稀\n独占\n转梦兽\n\n宠物\n\n获得新宠物“转梦兽”。\n为降神节远道而来的梦貘幼崽，打扮得像绵羊一样毛茸茸。\n\n商店贩售:无\n\n不可出售不可在市场出售\n获得宠物\n\n转梦兽",
+          "flags": [
+            "珍稀",
+            "独占",
+            "不可出售",
+            "不可在市场出售"
+          ]
+        }
+      ],
+      "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
+      "lastVerifiedAt": "2026-12-29T14:11:23.477Z",
+      "endAt": "2027-01-18T23:00:00+08:00"
     },
     {
       "id": "seasonal-aae61e8dfaea",
@@ -173,7 +208,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-19T15:26:09.021Z",
+      "lastVerifiedAt": "2026-12-29T14:11:36.055Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     }
   ]
