@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 281,
-  "publishedAt": "2026-12-29T14:12:12.153Z",
+  "dataVersion": 282,
+  "publishedAt": "2026-12-29T18:24:15.857Z",
   "events": [
     {
       "id": "seasonal-24233a48c2d8",
@@ -75,7 +75,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261208Starlight_Celebration/dwzvq176l1ta/index.html",
-      "lastVerifiedAt": "2026-12-29T14:11:19.372Z",
+      "lastVerifiedAt": "2026-12-29T18:21:49.104Z",
       "endAt": "2026-12-31T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396533"
     },
@@ -111,7 +111,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
-      "lastVerifiedAt": "2026-12-29T14:11:23.477Z",
+      "lastVerifiedAt": "2026-12-29T18:21:53.468Z",
       "endAt": "2027-01-18T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396965"
     },
@@ -210,7 +210,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2026-12-29T14:11:36.055Z",
+      "lastVerifiedAt": "2026-12-29T18:22:51.970Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -406,7 +406,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2026-12-29T14:11:26.938Z",
+      "lastVerifiedAt": "2026-12-29T18:22:27.364Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -589,7 +589,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2026-12-29T14:11:32.942Z",
+      "lastVerifiedAt": "2026-12-29T18:22:48.674Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
