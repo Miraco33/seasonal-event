@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { collectAutomaticEvents, legacyEvents, stableEventId } from "./collection.js";
-import type { CollectorConfiguration } from "./configuration.js";
+import { loadGameIndex, type CollectorConfiguration } from "./configuration.js";
 import type { DiscoveryCandidate } from "./discovery.js";
 import type { EventsDocument, SeasonalEvent } from "./models.js";
 import { validateDocument } from "./validate.js";
@@ -62,6 +62,26 @@ test("image recognition failures keep verified activity information and expose t
   assert.equal(result.failures.length, 0);
   assert.equal(result.enrichmentIssues[0].code, "image_ocr_failed");
   assert.deepEqual(result.reviewCandidates[0].reviewGaps, ["image_ocr_failed"]);
+});
+test("empty seasonal rewards trigger review and only retain evidence for the same edition", async () => {
+  const gameIndex = loadGameIndex("config/game-quest-index.json");
+  const config: CollectorConfiguration = { ...configuration, overrides: { ...configuration.overrides, rewards: {}, gameIndex } };
+  const missing = { ...event(), questId: 70913, achievementId: 3790 };
+  const old = { ...missing, lastVerifiedAt: "2026-09-26T00:00:00Z",
+    rewards: [{ name: "转梦兽", category: "宠物", description: "", flags: [] }] };
+  const run = (previous?: SeasonalEvent, current = missing) => collectAutomaticEvents(config, [candidate],
+    previous && document([previous]), now, {}, { collect: async () => [current] });
+  const first = await run();
+  assert.deepEqual(first.events[0].rewards, []);
+  assert.deepEqual(first.reviewCandidates[0].reviewGaps, ["seasonal_rewards_not_verified"]);
+  const retry = await run(old);
+  assert.deepEqual(retry.events[0].rewards, old.rewards);
+  assert.equal(retry.events[0].lastVerifiedAt, old.lastVerifiedAt);
+  assert.equal(retry.reviewCandidates.length, 1);
+  assert.deepEqual((await run({ ...old, startAt: "2026-09-23T16:00:00+08:00" })).events[0].rewards, []);
+  assert.deepEqual((await run(undefined, { ...missing, questId: 68696, achievementId: 2241 })).reviewCandidates, []);
+  config.overrides.rewards[missing.id] = [];
+  assert.deepEqual((await run(old)).events[0].rewards, []);
 });
 test("published open activities remain monitored after the announcement leaves the discovery window", async () => {
   const previous = document([{ ...event(), announcementUrl }]);

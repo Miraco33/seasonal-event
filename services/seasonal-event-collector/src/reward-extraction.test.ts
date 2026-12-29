@@ -90,6 +90,44 @@ test("a stale tooltip using the same icon still needs a fresh item name", { time
   try { assert.deepEqual(await extractRewards(page), []); } finally { await page.close(); }
 });
 
+// Some seasonal pages use separate artwork for the list and the item card.
+// Replay the site's per-item response, including its binding to data-ldst-href.
+function keyedFixture(key: string, renderedName = "转梦兽"): string {
+  return `<div class="content__item__list"><div class="js__db_tooltip">
+    <img alt="" class="db-tooltip__item__icon__item_image" src="https://static.web.sdo.com/event/images/list.png">
+    <div style="height:64px;width:64px" data-ldst-href="/lodestone/playguide/db/item/${key}/"></div>
+  </div></div><script>
+    const eorzeadb = { pushup(data) {
+      document.body.insertAdjacentHTML("beforeend", data.html.replace("转梦兽", "${renderedName}"));
+    }};
+    document.querySelector(".js__db_tooltip").addEventListener("mouseenter", () => {
+      const script = document.createElement("script");
+      script.src = "https://static.web.sdo.com/event/item/${key}.js";
+      document.head.append(script);
+    });
+  </script>`;
+}
+
+for (const [label, responseKey, renderedName, accepted] of [
+  ["matching item key and rendered card", "ab123", "转梦兽", true],
+  ["wrong response key", "ab124", "转梦兽", false],
+  ["unrelated rendered card", "ab123", "先前的物品", false],
+] as const) {
+  test(`different list and tooltip icons: ${label}`, { timeout: 15000 }, async () => {
+    const page = await fixture(keyedFixture("ab123", renderedName));
+    const html = `<div class="db-tooltip__wrapper"><img class="db-tooltip__item__icon__item_image"
+      src="https://static.web.sdo.com/event/images/card.png"><span class="rare">珍稀</span>
+      <h2 class="db-tooltip__item__name">转梦兽</h2><p class="db-tooltip__item__category">宠物</p></div>`;
+    await page.route("https://static.web.sdo.com/event/item/*.js", route => route.fulfill({
+      contentType: "application/javascript", body: `eorzeadb.pushup(${JSON.stringify({ path: "item", key: responseKey, html })});`,
+    }));
+    try {
+      const rewards = await extractRewards(page);
+      assert.deepEqual(rewards.map(r => [r.name, r.category, r.flags]), accepted ? [["转梦兽", "宠物", ["珍稀"]]] : []);
+    } finally { await page.close(); }
+  });
+}
+
 test("hidden item metadata and category artwork keep missing reward names unknown", { timeout: 15000 }, async () => {
   const hidden = `<div class="db-tooltip__wrapper item_detail_box" style="display:none"><div class="panel">
     <img class="db-tooltip__item__icon__item_image" src="https://static.web.sdo.com/head.png">

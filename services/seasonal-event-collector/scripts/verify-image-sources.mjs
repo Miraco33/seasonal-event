@@ -63,6 +63,9 @@ try {
           assert.deepEqual([event.location.displayX, event.location.displayY], [11.5, 13.9]);
           assert.equal(event.questId, 70913);
           assert.equal(event.achievementId, 3790);
+          assert.deepEqual(event.rewards.map(({ name, category }) => [name, category]), [["转梦兽", "宠物"]]);
+          assert.ok(event.rewards[0].description.includes("获得新宠物"));
+          assert.deepEqual(event.rewards[0].flags, ["珍稀", "独占", "不可出售", "不可在市场出售"]);
         }
         if (item.id === "image-starlight") {
           assert.deepEqual([event.location.displayX, event.location.displayY], [10.2, 9.4]);

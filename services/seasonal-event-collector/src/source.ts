@@ -1,5 +1,5 @@
 import { mogProject } from "./discovery.js";
-import { chromium, type Page } from "playwright";
+import { chromium, type Locator, type Page, type Request } from "playwright";
 import { loadCollectorConfiguration, type CollectorOverrides, type EventMetadataOverride } from "./configuration.js";
 import type { EventReward, PendingSeasonalEvent, SeasonalEvent, TeleportTarget } from "./models.js";
 import { navigateWithRetry, type NetworkOptions } from "./network.js";
@@ -279,44 +279,23 @@ export async function extractRewards(page: Page): Promise<EventReward[]> {
       itemIcon: element.matches(".js__db_tooltip") && element.querySelector("[data-ldst-href*='/lodestone/playguide/db/item/']")
         ? (element.querySelector(".db-tooltip__item__icon__item_image") as HTMLImageElement | null)?.src || "" : "",
     }));
-    let name = attributes.name.trim();
+    const name = attributes.name.trim();
     if (attributes.isHeading || (!name && !attributes.itemIcon)) continue;
     if (name && !validRewardName(name) && !attributes.itemIcon) continue;
     if (!attributes.itemIcon && rewards.has(name)) continue;
 
-    let itemTooltip: EventReward | undefined;
-    let hovered = false;
-    let previousItemName: string | undefined;
     if (attributes.itemIcon) {
       const target = candidate.locator("[data-ldst-href*='/lodestone/playguide/db/item/']").first();
-      if (!(await target.evaluate(element => element.matches(":hover")))) {
-        previousItemName = (await readRewardItemTooltip(page, attributes.itemIcon))?.name;
-      }
+      const item = await rewardItemTooltip(page, target, attributes.itemIcon);
+      const reward = item ?? { name, category: attributes.category, description: "", flags: [] };
+      if (validRewardName(reward.name) && !rewards.has(reward.name)) rewards.set(reward.name, reward);
+      continue;
     }
     try {
-      if (attributes.itemIcon) {
-        // Official seasonal icons often have no alt/title. Their existing
-        // script inserts a Chinese item tooltip only after a short hover.
-        await candidate.locator("[data-ldst-href*='/lodestone/playguide/db/item/']").first().hover({ timeout: 1000 });
-      } else {
-        await candidate.hover({ timeout: 500 });
-        await page.waitForTimeout(80);
-      }
-      hovered = true;
+      await candidate.hover({ timeout: 500 });
+      await page.waitForTimeout(80);
     } catch {
       // Attribute text remains usable when the element is not hoverable.
-    }
-    if (attributes.itemIcon && hovered) itemTooltip = await rewardItemTooltip(page, attributes.itemIcon, previousItemName);
-
-    if (itemTooltip) {
-      name = itemTooltip.name;
-      if (validRewardName(name) && !rewards.has(name)) rewards.set(name, itemTooltip);
-      continue;
-    }
-    if (!name || attributes.itemIcon) {
-      // An unrelated/stale tooltip cannot supply a missing reward name.
-      if (validRewardName(name) && !rewards.has(name)) rewards.set(name, { name, category: attributes.category, description: "", flags: [] });
-      continue;
     }
     const tooltip = await visibleTooltipText(page);
     const description = tooltip && tooltip !== name ? tooltip : "";
@@ -365,24 +344,65 @@ function validRewardName(name: string): boolean {
   return name.length > 0 && name.length <= 200 && !/^(?:坐骑|防具|发型|其他|奖励|活动奖励|道具|物品|宠物|武器)$/.test(name);
 }
 
-async function rewardItemTooltip(page: Page, iconUrl: string, previousName?: string): Promise<EventReward | undefined> {
-  const deadline = Date.now() + 1000;
-  do {
-    const reward = await readRewardItemTooltip(page, iconUrl);
-    if (reward && reward.name !== previousName) return reward;
-    if (Date.now() >= deadline) return undefined;
-    await page.waitForTimeout(50);
-  } while (true);
+async function rewardItemTooltip(page: Page, target: Locator, iconUrl: string): Promise<EventReward | undefined> {
+  const previousName = await target.evaluate(element => element.matches(":hover"))
+    ? undefined : (await readRewardItemTooltip(page, iconUrl))?.name;
+  const href = await target.getAttribute("data-ldst-href");
+  const key = href?.match(/^\/lodestone\/playguide\/db\/item\/([a-z0-9]+)\/?$/i)?.[1];
+  const project = iconUrl.match(/^(https:\/\/static\.web\.sdo\.com\/[^?#]+)\/images\/[^/]+$/)?.[1];
+  const scriptUrl = key && project ? `${project}/item/${key}.js` : undefined;
+  let finished: Request | undefined;
+  const capture = (request: Request) => {
+    if (request.url().split("?")[0] === scriptUrl) finished = request;
+  };
+  if (scriptUrl) page.on("requestfinished", capture);
+  try {
+    try { await target.hover({ timeout: 1000 }); }
+    catch { return undefined; } // The caller can still use a label on the icon itself.
+    const deadline = Date.now() + 1000;
+    let cardHtml: string | undefined;
+    do {
+      const reward = await readRewardItemTooltip(page, iconUrl, cardHtml);
+      if (reward && reward.name !== previousName) return reward;
+      if (finished && key && !cardHtml && Date.now() < deadline) {
+        cardHtml = await keyedItemCard(finished, key);
+        finished = undefined;
+        continue;
+      }
+      if (Date.now() >= deadline) return undefined;
+      await page.waitForTimeout(50);
+    } while (true);
+  } finally {
+    page.off("requestfinished", capture);
+  }
 }
 
-async function readRewardItemTooltip(page: Page, iconUrl: string): Promise<EventReward | undefined> {
-  return page.locator(".db-tooltip__wrapper, .item_detail_box").evaluateAll((elements, expectedIcon) => {
+// Read only the JSON argument of the site's own request. Never evaluate the script.
+async function keyedItemCard(request: Request, key: string): Promise<string | undefined> {
+  try {
+    const response = await request.response();
+    if (!response?.ok() || (await request.sizes()).responseBodySize > 256 * 1024) return undefined;
+    const json = (await response.text()).match(/^\s*eorzeadb\.pushup\(\s*(\{[\s\S]*\})\s*\);?\s*$/)?.[1];
+    if (!json || json.length > 256 * 1024) return undefined;
+    const data = JSON.parse(json);
+    if (data?.path === "item" && data.key === key && typeof data.html === "string") return data.html;
+  } catch (error) {
+    writeDiagnostic({ level: "warning", code: "item_card_unreadable", key, message: String(error) });
+  }
+  return undefined;
+}
+
+async function readRewardItemTooltip(page: Page, iconUrl: string, cardHtml?: string): Promise<EventReward | undefined> {
+  return page.locator(".db-tooltip__wrapper, .item_detail_box").evaluateAll((elements, { iconUrl, cardHtml }) => {
+    const template = document.createElement("template");
+    if (cardHtml) template.innerHTML = cardHtml;
+    const expected = template.content.childElementCount === 1 ? template.content.firstElementChild : null;
     for (const element of elements.slice(0, 120)) {
       if (getComputedStyle(element).display === "none" || getComputedStyle(element).visibility === "hidden") continue;
       const icon = element.querySelector(".db-tooltip__item__icon__item_image") as HTMLImageElement | null;
-      // The item image binds the generated tooltip to the hovered source
-      // icon. A visible tooltip left over from another item is not evidence.
-      if (!icon || icon.src !== expectedIcon) continue;
+      // List artwork may differ. In that case require the complete visible card
+      // to match the official response for this exact item, not just a new name.
+      if (!icon || (icon.src !== iconUrl && !element.isEqualNode(expected))) continue;
       const name = element.querySelector(".db-tooltip__item__name")?.textContent?.trim() || "";
       if (!name) continue;
       const category = element.querySelector(".db-tooltip__item__category")?.textContent?.trim() || "";
@@ -396,7 +416,7 @@ async function readRewardItemTooltip(page: Page, iconUrl: string): Promise<Event
       return { name, category, description, flags: [...new Set(flags)] };
     }
     return undefined;
-  }, iconUrl);
+  }, { iconUrl, cardHtml });
 }
 
 async function visibleTooltipText(page: Page): Promise<string> {

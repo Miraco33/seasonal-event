@@ -161,6 +161,26 @@ export async function collectAutomaticEvents(
       reviewGaps: ["required_title_or_time_not_verified"],
     });
   }
+  // Missing rewards alone suppress the client's daily task. Surface that gap
+  // even when the announcement, time window and quest map all parsed correctly.
+  for (const [key, event] of events) {
+    if (event.rewards.length || !event.questId || !event.achievementId || Date.parse(event.endAt) <= now.getTime() ||
+        configuration.overrides.rewards[event.id] !== undefined) continue;
+    const quest = configuration.overrides.gameIndex?.quests.find(row => row.id === event.questId);
+    if (!quest?.festivalId || quest.isRepeatable || quest.journalGenreId < 238 || quest.journalGenreId > 249) continue;
+    const old = previousByKey.get(key);
+    if (old?.rewards.length && old.id === event.id && old.questId === event.questId && old.achievementId === event.achievementId &&
+        old.startAt === event.startAt && old.endAt === event.endAt) {
+      events.set(key, { ...event, rewards: old.rewards, lastVerifiedAt: old.lastVerifiedAt });
+    }
+    const existing = reviewCandidates.find(candidate => sourceKey(candidate.url) === key);
+    if (existing) existing.reviewGaps.push("seasonal_rewards_not_verified");
+    else reviewCandidates.push({
+      ...(candidateByKey.get(key) ?? { url: event.sourceUrl, title: event.title, discoveredFrom: event.announcementUrl ?? event.sourceUrl,
+        sourceType: "discovered" as const, matchedKeywords: [], reviewStatus: "pending" as const }),
+      stableEventId: event.id, reviewGaps: ["seasonal_rewards_not_verified"],
+    });
+  }
   for (const [key, event] of pendingEvents) {
     if (reviewCandidates.some(candidate => sourceKey(candidate.url) === key)) continue;
     const candidate = candidateByKey.get(key) ?? { url: event.sourceUrl, title: event.title,
