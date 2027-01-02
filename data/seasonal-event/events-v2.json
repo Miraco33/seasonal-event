@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "dataVersion": 295,
-  "publishedAt": "2027-01-02T00:25:50.889Z",
+  "dataVersion": 296,
+  "publishedAt": "2027-01-02T06:24:41.456Z",
   "events": [
     {
       "id": "seasonal-79b5458cd23e",
@@ -35,7 +35,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261214Heavensturn/j5bu5khl5gu9/index.html",
-      "lastVerifiedAt": "2027-01-02T00:24:57.215Z",
+      "lastVerifiedAt": "2027-01-02T06:23:49.291Z",
       "endAt": "2027-01-18T23:00:00+08:00",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=396965"
     },
@@ -134,7 +134,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20260817The_Rising/7rzrnb48uiw9/index.html",
-      "lastVerifiedAt": "2027-01-02T00:25:12.218Z",
+      "lastVerifiedAt": "2027-01-02T06:24:03.718Z",
       "endAt": "2026-09-10T23:00:00+08:00"
     },
     {
@@ -330,7 +330,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261118mogmog/59xh7egc29ya/index.html",
-      "lastVerifiedAt": "2027-01-02T00:25:01.624Z",
+      "lastVerifiedAt": "2027-01-02T06:23:53.003Z",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=395921"
     }
   ],
@@ -506,7 +506,7 @@
         }
       ],
       "sourceUrl": "https://actff1.web.sdo.com/project/20261014keybound_brawler/o48khqshmn6e/index.html",
-      "lastVerifiedAt": "2027-01-02T00:25:08.420Z",
+      "lastVerifiedAt": "2027-01-02T06:24:00.103Z",
       "endCondition": "8.0版本维护开始前",
       "announcementUrl": "https://cqnews.web.sdo.com/api/news/newsDetail?gameCode=ff&id=394486"
     }
